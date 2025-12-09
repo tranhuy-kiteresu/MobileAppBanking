@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:background="#FAFAFA">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="CHUYỂN TIỀN"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:textColor="#1565C0"
+        android:layout_marginBottom="20dp"
+        android:layout_gravity="center_horizontal"/>
+
+    <TextView
+        android:id="@+id/tvSourceAccount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Đang tải..."
+        android:textSize="16sp"
+        android:layout_marginBottom="24dp"
+        android:padding="12dp"
+        android:background="#E1F5FE"/>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Ngân hàng thụ hưởng:"
+        android:textStyle="bold"/>
+
+    <Spinner
+        android:id="@+id/spnBank"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="16dp"
+        android:background="@android:drawable/btn_dropdown"
+        android:spinnerMode="dropdown"/>
+
+    <EditText
+        android:id="@+id/etReceiverAccount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Số tài khoản người nhận"
+        android:inputType="number"
+        android:minHeight="48dp"/>
+
+    <TextView
+        android:id="@+id/tvReceiverName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text=""
+        android:textColor="#2E7D32"
+        android:textStyle="bold"
+        android:paddingStart="4dp"
+        android:layout_marginBottom="16dp"/>
+
+    <EditText
+        android:id="@+id/etAmount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Số tiền muốn chuyển"
+        android:inputType="numberDecimal"
+        android:minHeight="48dp"/>
+
+    <EditText
+        android:id="@+id/etContent"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:hint="Nội dung chuyển tiền"
+        android:minHeight="48dp"/>
+
+    <Button
+        android:id="@+id/btnCheckUser"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Kiểm tra người nhận"
+        android:layout_marginTop="24dp"
+        android:backgroundTint="#757575"/>
+
+    <Button
+        android:id="@+id/btnConfirmTransfer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="TIẾP TỤC"
+        android:layout_marginTop="16dp"
+        android:backgroundTint="#1565C0"
+        android:enabled="false"/>
+
+</LinearLayout>

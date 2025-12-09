@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "491909654918",
+    "project_id": "novabank-62cc0",
+    "storage_bucket": "novabank-62cc0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:491909654918:android:703ad526838275e316a407",
+        "android_client_info": {
+          "package_name": "com.example.myapplication"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCylN19h23a2Y7SnNA3MwqinJcR8RhTa4M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
