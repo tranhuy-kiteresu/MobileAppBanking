@@ -68,7 +68,18 @@
         android:drawableTint="#FFFFFF"
         android:padding="12dp"
         android:layout_marginBottom="24dp"/>
-
+    <Button
+        android:id="@+id/btnDeposit"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="NẠP TIỀN VÀO TÀI KHOẢN"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:backgroundTint="#673AB7"
+        android:drawableStart="@android:drawable/ic_input_add"
+        android:drawableTint="#FFFFFF"
+        android:padding="12dp"
+        android:layout_marginBottom="12dp"/>
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

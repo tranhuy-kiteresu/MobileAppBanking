@@ -30,7 +30,7 @@ import com.google.firebase.firestore.QuerySnapshot;
 import java.util.ArrayList;
 import java.util.List;
 
-public class CustomerMainActivity extends AppCompatActivity {
+public class  CustomerMainActivity extends AppCompatActivity {
 
     private static final int TRANSFER_REQUEST_CODE = 101; // Mã định danh cho việc chuyển tiền
 
@@ -63,7 +63,10 @@ public class CustomerMainActivity extends AppCompatActivity {
         btnOpenTransfer = findViewById(R.id.btnOpenTransfer);
         btnHistory = findViewById(R.id.btnHistory);
         progressBar = findViewById(R.id.progressBar);
-
+        Button btnDeposit = findViewById(R.id.btnDeposit);
+        btnDeposit.setOnClickListener(v -> {
+            startActivity(new Intent(this, DepositActivity.class));
+        });
         // Cài đặt RecyclerView
         rvAccounts.setLayoutManager(new LinearLayoutManager(this));
         adapter = new AccountAdapter(accountList);

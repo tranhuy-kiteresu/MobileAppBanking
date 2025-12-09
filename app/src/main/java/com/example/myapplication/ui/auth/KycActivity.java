@@ -33,7 +33,7 @@ public class KycActivity extends AppCompatActivity {
 
     private ImageView imgIdCard, imgFace;
     private Button btnPickId, btnPickFace;
-    private Button btnCaptureId, btnCaptureFace, btnSubmitKyc;
+    private Button btnCaptureFace, btnSubmitKyc;   // <-- chỉ còn capture mặt
 
     // Biến lưu ảnh tạm thời
     private Bitmap bitmapIdCard, bitmapFace;
@@ -59,16 +59,15 @@ public class KycActivity extends AppCompatActivity {
         // 2. Ánh xạ View
         imgIdCard = findViewById(R.id.imgIdCard);
         imgFace = findViewById(R.id.imgFace);
-        btnCaptureId = findViewById(R.id.btnCaptureId);
         btnCaptureFace = findViewById(R.id.btnCaptureFace);
         btnSubmitKyc = findViewById(R.id.btnSubmitKyc);
         btnPickId = findViewById(R.id.btnPickId);
         btnPickFace = findViewById(R.id.btnPickFace);
 
-        // Đảm bảo ban đầu nút gửi bị disable (phòng trường hợp layout chưa set)
+        // Đảm bảo ban đầu nút gửi bị disable
         btnSubmitKyc.setEnabled(false);
 
-        // 3. Xin quyền Camera (Runtime Permission)
+        // 3. Xin quyền Camera (Runtime Permission) – chỉ dùng cho chụp mặt
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
                 != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(
@@ -99,24 +98,22 @@ public class KycActivity extends AppCompatActivity {
             }
         }
 
-        // 4. Sự kiện chụp ảnh
-        btnCaptureId.setOnClickListener(v -> {
-            Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-            launcherIdCard.launch(intent);
-        });
-
+        // 4. Sự kiện CHỤP ẢNH KHUÔN MẶT (giữ nguyên)
         btnCaptureFace.setOnClickListener(v -> {
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             launcherFace.launch(intent);
         });
 
-        // 4b. Sự kiện chọn ảnh từ gallery
+        // 4b. Sự kiện CHỌN ẢNH TỪ MÁY
+
+        // Chọn ảnh CCCD từ gallery (phần 1: chỉ upload)
         btnPickId.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
             intent.setType("image/*");
             pickIdLauncher.launch(intent);
         });
 
+        // Chọn ảnh khuôn mặt từ gallery (phần 2: upload)
         btnPickFace.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
             intent.setType("image/*");
@@ -129,20 +126,7 @@ public class KycActivity extends AppCompatActivity {
 
     // --- XỬ LÝ KẾT QUẢ CAMERA ---
 
-    // Kết quả chụp CCCD
-    ActivityResultLauncher<Intent> launcherIdCard = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    bitmapIdCard = (Bitmap) result.getData().getExtras().get("data");
-                    imgIdCard.setImageBitmap(bitmapIdCard);
-                    imgIdCard.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    hasIdCard = true;
-                    checkEnableButton();
-                }
-            });
-
-    // Kết quả chụp Mặt
+    // Kết quả chụp Mặt (vẫn giữ)
     ActivityResultLauncher<Intent> launcherFace = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -154,6 +138,8 @@ public class KycActivity extends AppCompatActivity {
                     checkEnableButton();
                 }
             });
+
+    // --- XỬ LÝ CHỌN ẢNH TỪ GALLERY ---
 
     // Chọn ảnh CCCD từ gallery
     private final ActivityResultLauncher<Intent> pickIdLauncher =
@@ -210,7 +196,7 @@ public class KycActivity extends AppCompatActivity {
             });
 
     private void checkEnableButton() {
-        // Chỉ hiện nút Gửi khi đã có đủ 2 ảnh
+        // Chỉ bật nút Gửi khi đã có đủ 2 ảnh (CCCD + mặt)
         if (hasIdCard && hasFace) {
             btnSubmitKyc.setEnabled(true);
         }
@@ -221,8 +207,6 @@ public class KycActivity extends AppCompatActivity {
     private void startUploadProcess() {
         Toast.makeText(this, "Đang tải ảnh lên hệ thống...", Toast.LENGTH_SHORT).show();
         btnSubmitKyc.setEnabled(false); // Chặn bấm liên tục
-
-        // Quy trình: Upload Ảnh 1 -> Lấy Link -> Upload Ảnh 2 -> Lấy Link -> Lưu DB
 
         // 1. Upload CCCD
         String pathId = "kyc/" + uid + "/id_card.jpg";
@@ -241,14 +225,13 @@ public class KycActivity extends AppCompatActivity {
     // Hàm upload chung
     private void uploadImageToStorage(Bitmap bitmap, String path, OnUploadCallback callback) {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        bitmap.compress(Bitmap.CompressFormat.JPEG, 100, baos); // Nén ảnh JPEG chất lượng 100
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 100, baos);
         byte[] data = baos.toByteArray();
 
         StorageReference ref = storage.getReference().child(path);
 
         ref.putBytes(data)
                 .addOnSuccessListener(taskSnapshot -> {
-                    // Upload xong, lấy đường dẫn tải về (Download URL)
                     ref.getDownloadUrl().addOnSuccessListener(uri -> {
                         callback.onSuccess(uri.toString());
                     });
@@ -265,11 +248,10 @@ public class KycActivity extends AppCompatActivity {
                 .update(
                         "idCardUrl", urlIdCard,
                         "faceUrl", urlFace,
-                        "kycStatus", "verified" // Đánh dấu đã xác minh
+                        "kycStatus", "verified"
                 )
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(this, "Xác minh danh tính thành công!", Toast.LENGTH_SHORT).show();
-                    // Chuyển vào màn hình chính
                     Intent intent = new Intent(this, CustomerMainActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);

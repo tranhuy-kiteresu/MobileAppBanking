@@ -48,4 +48,7 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
+    implementation("com.stripe:stripe-android:20.35.1")
+// Thư viện mạng (nếu cần gọi API lấy key)
+    implementation("com.android.volley:volley:1.2.1")
 }
