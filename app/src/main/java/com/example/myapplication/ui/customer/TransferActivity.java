@@ -2,8 +2,6 @@ package com.example.myapplication.ui.customer;
 
 import android.app.AlertDialog;
 import android.os.Bundle;
-import android.text.InputType;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.AdapterView;
@@ -23,6 +21,8 @@ import com.example.myapplication.model.User;
 import com.google.firebase.FirebaseException;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthUserCollisionException;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.PhoneAuthCredential;
 import com.google.firebase.auth.PhoneAuthOptions;
 import com.google.firebase.auth.PhoneAuthProvider;
@@ -40,7 +40,7 @@ public class TransferActivity extends AppCompatActivity {
     private TextView tvSourceAccount, tvReceiverName;
     private EditText etReceiverAccount, etAmount, etContent;
     private Button btnCheckUser, btnConfirmTransfer;
-    private Spinner spnBank; // Mới thêm
+    private Spinner spnBank;
 
     private FirebaseFirestore db;
     private String myAccountNumber, myUid;
@@ -64,7 +64,8 @@ public class TransferActivity extends AppCompatActivity {
         if (FirebaseAuth.getInstance().getCurrentUser() != null) {
             myUid = FirebaseAuth.getInstance().getCurrentUser().getUid();
         } else {
-            finish(); return;
+            finish();
+            return;
         }
 
         initViews();
@@ -95,7 +96,6 @@ public class TransferActivity extends AppCompatActivity {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 selectedBankName = banks[position];
-
                 if (position == 0) {
                     // Chuyển nội bộ
                     isInternalTransfer = true;
@@ -112,6 +112,7 @@ public class TransferActivity extends AppCompatActivity {
                     etReceiverAccount.setHint("Nhập số tài khoản ngân hàng bạn");
                 }
             }
+
             @Override
             public void onNothingSelected(AdapterView<?> parent) {}
         });
@@ -176,7 +177,6 @@ public class TransferActivity extends AppCompatActivity {
     }
 
     // --- OTP LOGIC ---
-
     private String formatPhoneNumber(String phone) {
         phone = phone.trim().replaceAll("[\\s-]", "");
         if (phone.startsWith("0")) return "+84" + phone.substring(1);
@@ -194,7 +194,6 @@ public class TransferActivity extends AppCompatActivity {
             Toast.makeText(this, "Số dư không đủ!", Toast.LENGTH_SHORT).show();
             return;
         }
-
         if (!isInternalTransfer && etReceiverAccount.getText().toString().isEmpty()) {
             etReceiverAccount.setError("Nhập số tài khoản");
             return;
@@ -233,9 +232,11 @@ public class TransferActivity extends AppCompatActivity {
 
     private final PhoneAuthProvider.OnVerificationStateChangedCallbacks mCallbacks = new PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
         @Override public void onVerificationCompleted(@NonNull PhoneAuthCredential credential) {}
+
         @Override public void onVerificationFailed(@NonNull FirebaseException e) {
             Toast.makeText(TransferActivity.this, "Lỗi OTP: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
+
         @Override public void onCodeSent(@NonNull String verificationId, @NonNull PhoneAuthProvider.ForceResendingToken token) {
             mVerificationId = verificationId;
             mResendToken = token;
@@ -257,28 +258,53 @@ public class TransferActivity extends AppCompatActivity {
             String code = etOtpCode.getText().toString().trim();
             if (code.length() == 6) verifyCode(code, dialog);
         });
+
         dialog.show();
     }
 
+    // --- FIX QUAN TRỌNG: SỬA HÀM VERIFY CODE ---
     private void verifyCode(String code, AlertDialog dialog) {
         PhoneAuthCredential credential = PhoneAuthProvider.getCredential(mVerificationId, code);
-        FirebaseAuth.getInstance().signInWithCredential(credential)
-                .addOnCompleteListener(task -> {
-                    if (task.isSuccessful()) {
+        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+
+        if (currentUser == null) {
+            Toast.makeText(this, "Lỗi: Chưa đăng nhập!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Cố gắng liên kết số điện thoại vào tài khoản
+        currentUser.linkWithCredential(credential)
+                .addOnSuccessListener(authResult -> {
+                    // TRƯỜNG HỢP 1: Chưa liên kết bao giờ -> Liên kết thành công
+                    dialog.dismiss();
+                    Toast.makeText(this, "Xác thực thành công!", Toast.LENGTH_SHORT).show();
+                    processTransaction();
+                })
+                .addOnFailureListener(e -> {
+                    // TRƯỜNG HỢP 2: Đã liên kết rồi (Lỗi bạn đang gặp)
+                    // Firebase báo lỗi này nghĩa là OTP đúng, nhưng SĐT đã có trong tài khoản rồi
+                    String errorMsg = e.getMessage();
+                    if (e instanceof FirebaseAuthUserCollisionException ||
+                            (errorMsg != null && errorMsg.contains("already been linked"))) {
+
+                        // Coi như thành công -> Cho phép chuyển tiền
                         dialog.dismiss();
-                        // PHÂN LOẠI GIAO DỊCH
-                        if (isInternalTransfer) {
-                            performInternalTransaction();
-                        } else {
-                            performExternalTransaction();
-                        }
+                        processTransaction();
                     } else {
-                        Toast.makeText(this, "OTP sai", Toast.LENGTH_SHORT).show();
+                        // TRƯỜNG HỢP 3: Lỗi thật (Sai OTP, mất mạng...)
+                        Toast.makeText(this, "Lỗi xác thực: " + errorMsg, Toast.LENGTH_SHORT).show();
                     }
                 });
     }
 
-    // --- TRANSACTION LOGIC ---
+    private void processTransaction() {
+        if (isInternalTransfer) {
+            performInternalTransaction();
+        } else {
+            performExternalTransaction();
+        }
+    }
+    // ---------------------------------------------
 
     private void performInternalTransaction() {
         final DocumentReference senderRef = db.collection("accounts").document(myAccountNumber);
@@ -298,14 +324,14 @@ public class TransferActivity extends AppCompatActivity {
 
             DocumentReference newTransRef = db.collection("transactions").document();
             Map<String, Object> transData = new HashMap<>();
-            transData.put("senderId", myUid);
+            transData.put("senderId", myUid); // <-- LƯU Ý: UID này giờ sẽ KHỚP với Auth
             transData.put("receiverId", receiverUid);
             transData.put("sourceAccount", myAccountNumber);
             transData.put("receiverAccount", receiverAcc.getAccountNumber());
             transData.put("receiverName", receiverName);
             transData.put("amount", amount);
             transData.put("content", content);
-            transData.put("bankName", "NOVA BANK"); // <-- Lưu tên ngân hàng
+            transData.put("bankName", "NOVA BANK");
             transData.put("timestamp", new Timestamp(new Date()));
             transData.put("type", "transfer");
 
@@ -329,19 +355,18 @@ public class TransferActivity extends AppCompatActivity {
             if (senderAcc == null) throw new FirebaseFirestoreException("Lỗi Data", FirebaseFirestoreException.Code.ABORTED);
             if (senderAcc.getBalance() < amount) throw new FirebaseFirestoreException("Hết tiền", FirebaseFirestoreException.Code.ABORTED);
 
-            // CHỈ TRỪ TIỀN MÌNH
             transaction.update(senderRef, "balance", senderAcc.getBalance() - amount);
 
             DocumentReference newTransRef = db.collection("transactions").document();
             Map<String, Object> transData = new HashMap<>();
-            transData.put("senderId", myUid);
-            transData.put("receiverId", "EXTERNAL"); // Không có ID người nhận
+            transData.put("senderId", myUid); // <-- UID khớp Auth
+            transData.put("receiverId", "EXTERNAL");
             transData.put("sourceAccount", myAccountNumber);
             transData.put("receiverAccount", targetAccount);
             transData.put("receiverName", "Người dùng " + selectedBankName);
             transData.put("amount", amount);
             transData.put("content", content);
-            transData.put("bankName", selectedBankName); // <-- Lưu tên Vietcombank, ACB...
+            transData.put("bankName", selectedBankName);
             transData.put("timestamp", new Timestamp(new Date()));
             transData.put("type", "transfer_external");
 

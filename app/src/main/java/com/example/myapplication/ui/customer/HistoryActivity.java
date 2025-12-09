@@ -14,13 +14,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.myapplication.R;
 import com.example.myapplication.adapter.TransactionAdapter;
 import com.example.myapplication.model.Transaction;
-import com.google.android.gms.tasks.Task;
-import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
-import com.google.firebase.firestore.QueryDocumentSnapshot;
-import com.google.firebase.firestore.QuerySnapshot;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,87 +31,110 @@ public class HistoryActivity extends AppCompatActivity {
 
     private FirebaseFirestore db;
     private String myUid;
-    private List<Transaction> transactionList;
+
+    // Danh sách hiển thị chính thức
+    private List<Transaction> displayList;
     private TransactionAdapter adapter;
+
+    // Danh sách tạm để hứng dữ liệu realtime
+    private List<Transaction> sentList = new ArrayList<>();
+    private List<Transaction> receivedList = new ArrayList<>();
+
+    private ListenerRegistration sentListener;
+    private ListenerRegistration receivedListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_history);
 
-        db = FirebaseFirestore.getInstance();
         if (FirebaseAuth.getInstance().getCurrentUser() != null) {
             myUid = FirebaseAuth.getInstance().getCurrentUser().getUid();
         } else {
-            finish(); return;
+            Toast.makeText(this, "Vui lòng đăng nhập lại", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
         }
 
-        transactionList = new ArrayList<>();
+        db = FirebaseFirestore.getInstance();
+        displayList = new ArrayList<>();
+
         rvHistory = findViewById(R.id.rvHistory);
         progressBar = findViewById(R.id.progressBar);
         tvEmpty = findViewById(R.id.tvEmpty);
 
         rvHistory.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new TransactionAdapter(transactionList, myUid);
+        adapter = new TransactionAdapter(displayList, myUid);
         rvHistory.setAdapter(adapter);
 
-        loadFullHistory();
+        startRealtimeListeners();
     }
 
-    private void loadFullHistory() {
+    private void startRealtimeListeners() {
         progressBar.setVisibility(View.VISIBLE);
-        transactionList.clear();
 
-        // Query 1: Lấy các giao dịch mình GỬI (sắp xếp theo thời gian)
-        Task<QuerySnapshot> taskSent = db.collection("transactions")
+        // 1. Query Giao dịch GỬI ĐI
+        sentListener = db.collection("transactions")
                 .whereEqualTo("senderId", myUid)
                 .orderBy("timestamp", Query.Direction.DESCENDING)
-                .get();
+                .addSnapshotListener((value, error) -> {
+                    if (error != null) {
+                        Log.e("History", "Lỗi Sent: " + error.getMessage());
+                        return;
+                    }
+                    if (value != null) {
+                        sentList.clear();
+                        for (var doc : value) {
+                            sentList.add(doc.toObject(Transaction.class));
+                        }
+                        mergeAndDisplay();
+                    }
+                });
 
-        // Query 2: Lấy các giao dịch mình NHẬN (sắp xếp theo thời gian)
-        Task<QuerySnapshot> taskReceived = db.collection("transactions")
+        // 2. Query Giao dịch NHẬN VỀ
+        receivedListener = db.collection("transactions")
                 .whereEqualTo("receiverId", myUid)
                 .orderBy("timestamp", Query.Direction.DESCENDING)
-                .get();
-
-        // Chạy song song cả 2 task
-        Tasks.whenAllSuccess(taskSent, taskReceived)
-                .addOnSuccessListener(results -> {
-                    progressBar.setVisibility(View.GONE);
-
-                    // Lấy kết quả Query 1
-                    QuerySnapshot sentSnapshot = (QuerySnapshot) results.get(0);
-                    for (QueryDocumentSnapshot doc : sentSnapshot) {
-                        transactionList.add(doc.toObject(Transaction.class));
+                .addSnapshotListener((value, error) -> {
+                    if (error != null) {
+                        Log.e("History", "Lỗi Received: " + error.getMessage());
+                        return;
                     }
-
-                    // Lấy kết quả Query 2
-                    QuerySnapshot receivedSnapshot = (QuerySnapshot) results.get(1);
-                    for (QueryDocumentSnapshot doc : receivedSnapshot) {
-                        transactionList.add(doc.toObject(Transaction.class));
+                    if (value != null) {
+                        receivedList.clear();
+                        for (var doc : value) {
+                            receivedList.add(doc.toObject(Transaction.class));
+                        }
+                        mergeAndDisplay();
                     }
-
-                    // Sắp xếp lại tổng thể (Mới nhất lên đầu)
-                    Collections.sort(transactionList, (t1, t2) -> {
-                        if (t1.getTimestamp() == null || t2.getTimestamp() == null) return 0;
-                        return t2.getTimestamp().compareTo(t1.getTimestamp());
-                    });
-
-                    // Hiển thị
-                    if (transactionList.isEmpty()) {
-                        tvEmpty.setVisibility(View.VISIBLE);
-                    } else {
-                        tvEmpty.setVisibility(View.GONE);
-                    }
-                    adapter.notifyDataSetChanged();
-
-                })
-                .addOnFailureListener(e -> {
-                    progressBar.setVisibility(View.GONE);
-                    Log.e("HISTORY", "Lỗi: " + e.getMessage());
-                    // Lưu ý: Nếu lỗi do chưa tạo Index, nó sẽ hiện link trong Logcat
-                    // Bạn cần copy link đó paste vào trình duyệt để tạo Index cho CẢ 2 query
-                    Toast.makeText(this, "Cần tạo Index trên Firebase Console!", Toast.LENGTH_LONG).show();
                 });
+    }
+
+    private void mergeAndDisplay() {
+        displayList.clear();
+        displayList.addAll(sentList);
+        displayList.addAll(receivedList);
+
+        // Sắp xếp lại theo thời gian (Mới nhất lên đầu)
+        Collections.sort(displayList, (t1, t2) -> {
+            if (t1.getTimestamp() == null || t2.getTimestamp() == null) return 0;
+            return t2.getTimestamp().compareTo(t1.getTimestamp());
+        });
+
+        if (displayList.isEmpty()) {
+            tvEmpty.setVisibility(View.VISIBLE);
+        } else {
+            tvEmpty.setVisibility(View.GONE);
+        }
+
+        progressBar.setVisibility(View.GONE);
+        adapter.notifyDataSetChanged();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (sentListener != null) sentListener.remove();
+        if (receivedListener != null) receivedListener.remove();
     }
 }
