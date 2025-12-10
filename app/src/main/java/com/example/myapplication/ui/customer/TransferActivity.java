@@ -1,31 +1,29 @@
 package com.example.myapplication.ui.customer;
 
 import android.app.AlertDialog;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
-import android.view.LayoutInflater;
+import android.os.CountDownTimer;
+import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.myapplication.R;
 import com.example.myapplication.model.Account;
 import com.example.myapplication.model.User;
-import com.google.firebase.FirebaseException;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseAuthUserCollisionException;
-import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.auth.PhoneAuthCredential;
-import com.google.firebase.auth.PhoneAuthOptions;
-import com.google.firebase.auth.PhoneAuthProvider;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
@@ -33,7 +31,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
+import java.util.Random;
 
 public class TransferActivity extends AppCompatActivity {
 
@@ -51,9 +49,11 @@ public class TransferActivity extends AppCompatActivity {
     private boolean isInternalTransfer = true;
     private String selectedBankName = "NOVA BANK";
 
-    private String mVerificationId;
-    @SuppressWarnings("FieldCanBeLocal")
-    private PhoneAuthProvider.ForceResendingToken mResendToken;
+    // Biến lưu mã PIN thật
+    private String myRealPin = null;
+
+    // Timer cho Smart OTP
+    private CountDownTimer otpTimer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,8 +69,10 @@ public class TransferActivity extends AppCompatActivity {
         }
 
         initViews();
-        setupBankSpinner(); // Cài đặt danh sách ngân hàng
+        setupBankSpinner();
+
         loadMyAccountInfo();
+        loadMyUserProfile();
 
         btnCheckUser.setOnClickListener(v -> checkReceiver());
         btnConfirmTransfer.setOnClickListener(v -> initiateTransferProcess());
@@ -87,6 +89,18 @@ public class TransferActivity extends AppCompatActivity {
         spnBank = findViewById(R.id.spnBank);
     }
 
+    private void loadMyUserProfile() {
+        db.collection("users").document(myUid).get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists()) {
+                        User user = documentSnapshot.toObject(User.class);
+                        if (user != null) {
+                            myRealPin = user.getPin();
+                        }
+                    }
+                });
+    }
+
     private void setupBankSpinner() {
         String[] banks = {"NOVA BANK (Nội bộ)", "Vietcombank", "Techcombank", "MB Bank", "ACB", "BIDV"};
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, banks);
@@ -97,22 +111,19 @@ public class TransferActivity extends AppCompatActivity {
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 selectedBankName = banks[position];
                 if (position == 0) {
-                    // Chuyển nội bộ
                     isInternalTransfer = true;
                     tvReceiverName.setText("");
                     btnCheckUser.setVisibility(View.VISIBLE);
-                    btnConfirmTransfer.setEnabled(false); // Phải check user trước
+                    btnConfirmTransfer.setEnabled(false);
                     etReceiverAccount.setHint("Nhập số tài khoản nội bộ");
                 } else {
-                    // Chuyển liên ngân hàng
                     isInternalTransfer = false;
                     tvReceiverName.setText("Chuyển liên ngân hàng");
                     btnCheckUser.setVisibility(View.GONE);
-                    btnConfirmTransfer.setEnabled(true); // Cho phép chuyển luôn
+                    btnConfirmTransfer.setEnabled(true);
                     etReceiverAccount.setHint("Nhập số tài khoản ngân hàng bạn");
                 }
             }
-
             @Override
             public void onNothingSelected(AdapterView<?> parent) {}
         });
@@ -139,7 +150,7 @@ public class TransferActivity extends AppCompatActivity {
     }
 
     private void checkReceiver() {
-        if (!isInternalTransfer) return; // Chỉ check nếu là nội bộ
+        if (!isInternalTransfer) return;
 
         String receiverAccNum = etReceiverAccount.getText().toString().trim();
         if (receiverAccNum.isEmpty()) { etReceiverAccount.setError("Nhập STK"); return; }
@@ -176,14 +187,9 @@ public class TransferActivity extends AppCompatActivity {
                 });
     }
 
-    // --- OTP LOGIC ---
-    private String formatPhoneNumber(String phone) {
-        phone = phone.trim().replaceAll("[\\s-]", "");
-        if (phone.startsWith("0")) return "+84" + phone.substring(1);
-        if (phone.startsWith("84")) return "+" + phone;
-        if (!phone.startsWith("+")) return "+84" + phone;
-        return phone;
-    }
+    // =========================================================
+    //               LOGIC SMART OTP (LIVE UPDATE)
+    // =========================================================
 
     private void initiateTransferProcess() {
         String amountStr = etAmount.getText().toString().trim();
@@ -199,103 +205,129 @@ public class TransferActivity extends AppCompatActivity {
             return;
         }
 
-        db.collection("users").document(myUid).get()
-                .addOnSuccessListener(documentSnapshot -> {
-                    User me = documentSnapshot.toObject(User.class);
-                    if (me != null && me.getPhoneNumber() != null) {
-                        showConfirmOtpDialog(me.getPhoneNumber());
-                    } else {
-                        Toast.makeText(this, "Lỗi: User chưa có SĐT", Toast.LENGTH_SHORT).show();
-                    }
-                });
-    }
-
-    private void showConfirmOtpDialog(String phoneNumber) {
-        new AlertDialog.Builder(this)
-                .setTitle("Xác thực")
-                .setMessage("Mã OTP sẽ gửi về: " + phoneNumber)
-                .setPositiveButton("Gửi mã", (dialog, which) -> sendVerificationCode(formatPhoneNumber(phoneNumber)))
-                .setNegativeButton("Hủy", null)
-                .show();
-    }
-
-    private void sendVerificationCode(String phoneNumber) {
-        PhoneAuthOptions options = PhoneAuthOptions.newBuilder(FirebaseAuth.getInstance())
-                .setPhoneNumber(phoneNumber)
-                .setTimeout(60L, TimeUnit.SECONDS)
-                .setActivity(this)
-                .setCallbacks(mCallbacks)
-                .build();
-        PhoneAuthProvider.verifyPhoneNumber(options);
-        Toast.makeText(this, "Đang gửi OTP...", Toast.LENGTH_SHORT).show();
-    }
-
-    private final PhoneAuthProvider.OnVerificationStateChangedCallbacks mCallbacks = new PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
-        @Override public void onVerificationCompleted(@NonNull PhoneAuthCredential credential) {}
-
-        @Override public void onVerificationFailed(@NonNull FirebaseException e) {
-            Toast.makeText(TransferActivity.this, "Lỗi OTP: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-        }
-
-        @Override public void onCodeSent(@NonNull String verificationId, @NonNull PhoneAuthProvider.ForceResendingToken token) {
-            mVerificationId = verificationId;
-            mResendToken = token;
-            showInputOtpDialog();
-        }
-    };
-
-    private void showInputOtpDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        View view = LayoutInflater.from(this).inflate(R.layout.dialog_otp, null);
-        builder.setView(view);
-        builder.setCancelable(false);
-        AlertDialog dialog = builder.create();
-
-        EditText etOtpCode = view.findViewById(R.id.etOtpCode);
-        Button btnConfirm = view.findViewById(R.id.btnConfirmOtp);
-
-        btnConfirm.setOnClickListener(v -> {
-            String code = etOtpCode.getText().toString().trim();
-            if (code.length() == 6) verifyCode(code, dialog);
-        });
-
-        dialog.show();
-    }
-
-    // --- FIX QUAN TRỌNG: SỬA HÀM VERIFY CODE ---
-    private void verifyCode(String code, AlertDialog dialog) {
-        PhoneAuthCredential credential = PhoneAuthProvider.getCredential(mVerificationId, code);
-        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-
-        if (currentUser == null) {
-            Toast.makeText(this, "Lỗi: Chưa đăng nhập!", Toast.LENGTH_SHORT).show();
+        if (myRealPin == null) {
+            Toast.makeText(this, "Đang tải dữ liệu bảo mật, vui lòng thử lại!", Toast.LENGTH_SHORT).show();
+            loadMyUserProfile();
             return;
         }
 
-        // Cố gắng liên kết số điện thoại vào tài khoản
-        currentUser.linkWithCredential(credential)
-                .addOnSuccessListener(authResult -> {
-                    // TRƯỜNG HỢP 1: Chưa liên kết bao giờ -> Liên kết thành công
-                    dialog.dismiss();
-                    Toast.makeText(this, "Xác thực thành công!", Toast.LENGTH_SHORT).show();
-                    processTransaction();
-                })
-                .addOnFailureListener(e -> {
-                    // TRƯỜNG HỢP 2: Đã liên kết rồi (Lỗi bạn đang gặp)
-                    // Firebase báo lỗi này nghĩa là OTP đúng, nhưng SĐT đã có trong tài khoản rồi
-                    String errorMsg = e.getMessage();
-                    if (e instanceof FirebaseAuthUserCollisionException ||
-                            (errorMsg != null && errorMsg.contains("already been linked"))) {
-
-                        // Coi như thành công -> Cho phép chuyển tiền
-                        dialog.dismiss();
-                        processTransaction();
-                    } else {
-                        // TRƯỜNG HỢP 3: Lỗi thật (Sai OTP, mất mạng...)
-                        Toast.makeText(this, "Lỗi xác thực: " + errorMsg, Toast.LENGTH_SHORT).show();
-                    }
-                });
+        showPinAuthDialog();
     }
+
+    // Bước 1: Nhập PIN
+    private void showPinAuthDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Xác thực chủ thẻ");
+        builder.setMessage("Vui lòng nhập Mã PIN (6 số) để lấy Smart OTP.");
+        builder.setCancelable(false);
+
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        input.setMaxEms(6);
+        builder.setView(input);
+
+        builder.setPositiveButton("Xác nhận", null);
+        builder.setNegativeButton("Hủy", (dialog, which) -> dialog.dismiss());
+
+        AlertDialog dialog = builder.create();
+        dialog.show();
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String inputPin = input.getText().toString().trim();
+            if (inputPin.equals(myRealPin)) {
+                dialog.dismiss();
+                showLiveDigitalOtpDialog(); // <-- GỌI HÀM MỚI
+            } else {
+                input.setError("Sai mã PIN!");
+            }
+        });
+    }
+
+    // Bước 2: Smart OTP tự đổi sau 30s
+    private void showLiveDigitalOtpDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Smart OTP");
+
+        // Tạo layout chứa OTP và đồng hồ đếm ngược bằng code Java (đỡ phải tạo file xml mới)
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(50, 40, 50, 10);
+        layout.setGravity(Gravity.CENTER);
+
+        // Text hiển thị OTP to rõ
+        final TextView tvOtp = new TextView(this);
+        tvOtp.setTextSize(32);
+        tvOtp.setTypeface(null, Typeface.BOLD);
+        tvOtp.setTextColor(Color.parseColor("#1565C0")); // Màu xanh đậm
+        tvOtp.setGravity(Gravity.CENTER);
+        layout.addView(tvOtp);
+
+        // Text hiển thị đếm ngược nhỏ hơn ở dưới
+        final TextView tvTimer = new TextView(this);
+        tvTimer.setTextSize(14);
+        tvTimer.setTextColor(Color.GRAY);
+        tvTimer.setGravity(Gravity.CENTER);
+        tvTimer.setPadding(0, 20, 0, 0);
+        layout.addView(tvTimer);
+
+        builder.setView(layout);
+
+        // Nút xác nhận
+        builder.setPositiveButton("XÁC NHẬN CHUYỂN TIỀN", (dialog, which) -> {
+            stopTimer(); // Dừng timer
+            processTransaction(); // Chuyển tiền
+        });
+
+        builder.setNegativeButton("Hủy", (dialog, which) -> {
+            stopTimer(); // Dừng timer
+            dialog.dismiss();
+        });
+
+        AlertDialog dialog = builder.create();
+        dialog.setCanceledOnTouchOutside(false);
+        dialog.show();
+
+        // Bắt đầu chu trình sinh mã
+        startOtpCycle(tvOtp, tvTimer);
+
+        // Đảm bảo khi tắt dialog thì timer cũng tắt
+        dialog.setOnDismissListener(d -> stopTimer());
+    }
+
+    // Hàm quản lý vòng lặp OTP
+    private void startOtpCycle(TextView tvOtp, TextView tvTimer) {
+        // Sinh mã mới ngay lập tức
+        String newOtp = String.format("%06d", new Random().nextInt(999999));
+        tvOtp.setText(newOtp);
+
+        // Hủy timer cũ nếu có
+        if (otpTimer != null) {
+            otpTimer.cancel();
+        }
+
+        // Tạo timer mới 30 giây
+        otpTimer = new CountDownTimer(30000, 1000) {
+            public void onTick(long millisUntilFinished) {
+                tvTimer.setText("Mã sẽ thay đổi sau: " + millisUntilFinished / 1000 + "s");
+            }
+
+            public void onFinish() {
+                // Hết 30s -> Gọi lại chính hàm này để sinh mã mới và đếm lại
+                startOtpCycle(tvOtp, tvTimer);
+            }
+        }.start();
+    }
+
+    private void stopTimer() {
+        if (otpTimer != null) {
+            otpTimer.cancel();
+            otpTimer = null;
+        }
+    }
+
+    // =========================================================
+    //               LOGIC XỬ LÝ GIAO DỊCH (GIỮ NGUYÊN)
+    // =========================================================
 
     private void processTransaction() {
         if (isInternalTransfer) {
@@ -304,7 +336,6 @@ public class TransferActivity extends AppCompatActivity {
             performExternalTransaction();
         }
     }
-    // ---------------------------------------------
 
     private void performInternalTransaction() {
         final DocumentReference senderRef = db.collection("accounts").document(myAccountNumber);
@@ -324,7 +355,7 @@ public class TransferActivity extends AppCompatActivity {
 
             DocumentReference newTransRef = db.collection("transactions").document();
             Map<String, Object> transData = new HashMap<>();
-            transData.put("senderId", myUid); // <-- LƯU Ý: UID này giờ sẽ KHỚP với Auth
+            transData.put("senderId", myUid);
             transData.put("receiverId", receiverUid);
             transData.put("sourceAccount", myAccountNumber);
             transData.put("receiverAccount", receiverAcc.getAccountNumber());
@@ -359,7 +390,7 @@ public class TransferActivity extends AppCompatActivity {
 
             DocumentReference newTransRef = db.collection("transactions").document();
             Map<String, Object> transData = new HashMap<>();
-            transData.put("senderId", myUid); // <-- UID khớp Auth
+            transData.put("senderId", myUid);
             transData.put("receiverId", "EXTERNAL");
             transData.put("sourceAccount", myAccountNumber);
             transData.put("receiverAccount", targetAccount);

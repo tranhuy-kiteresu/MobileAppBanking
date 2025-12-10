@@ -6,16 +6,13 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.appcompat.app.AppCompatActivity;
-
 import com.example.myapplication.R;
 import com.example.myapplication.model.Account;
 import com.example.myapplication.model.User;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
-
 import java.util.Date;
 import java.util.Random;
 
@@ -24,7 +21,6 @@ public class RegisterActivity extends AppCompatActivity {
     private EditText etFullName, etPhone, etEmail, etPassword;
     private Button btnRegister;
     private TextView tvLoginLink;
-
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
 
@@ -76,6 +72,7 @@ public class RegisterActivity extends AppCompatActivity {
                 .addOnCompleteListener(task -> {
                     if (task.isSuccessful()) {
                         String uid = mAuth.getCurrentUser().getUid();
+                        // Lưu user (PIN sẽ là null)
                         saveUserToFirestore(uid, name, email, formattedPhone);
                     } else {
                         Toast.makeText(this, "Lỗi đăng ký: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
@@ -85,9 +82,8 @@ public class RegisterActivity extends AppCompatActivity {
 
     private void saveUserToFirestore(String uid, String name, String email, String phone) {
         User newUser = new User(uid, name, email, phone, "customer", new Timestamp(new Date()));
-
-        // Mặc định tạo tài khoản mới là chưa xác minh
         newUser.setKycStatus("pending");
+        newUser.setPin(null); // QUAN TRỌNG: Để null để kích hoạt dialog tạo PIN ở MainActivity
 
         db.collection("users").document(uid).set(newUser)
                 .addOnSuccessListener(aVoid -> createDefaultAccount(uid))
@@ -100,14 +96,11 @@ public class RegisterActivity extends AppCompatActivity {
 
         db.collection("accounts").document(accountNumber).set(newAccount)
                 .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(this, "Đăng ký thành công! Vui lòng xác minh danh tính.", Toast.LENGTH_SHORT).show();
-
-                    // --- THAY ĐỔI: Chuyển sang màn hình eKYC ---
+                    Toast.makeText(this, "Đăng ký thành công!", Toast.LENGTH_SHORT).show();
                     Intent intent = new Intent(this, KycActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                     finish();
-                    // -------------------------------------------
                 });
     }
 }

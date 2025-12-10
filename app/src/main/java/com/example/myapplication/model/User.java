@@ -7,15 +7,17 @@ public class User {
     private String fullName;
     private String email;
     private String phoneNumber;
-    private String role; // "customer" hoặc "officer"
+    private String role;
     private Timestamp createdAt;
 
-    // --- CÁC TRƯỜNG MỚI CHO eKYC ---
-    private String idCardUrl;   // Link ảnh giấy tờ
-    private String faceUrl;     // Link ảnh khuôn mặt
-    private String kycStatus;   // Trạng thái: "verified", "pending", "none"
+    // eKYC
+    private String idCardUrl;
+    private String faceUrl;
+    private String kycStatus;
 
-    // Bắt buộc có Constructor rỗng
+    // --- QUAN TRỌNG: THÊM TRƯỜNG PIN ---
+    private String pin;
+
     public User() { }
 
     public User(String uid, String fullName, String email, String phoneNumber, String role, Timestamp createdAt) {
@@ -25,10 +27,11 @@ public class User {
         this.phoneNumber = phoneNumber;
         this.role = role;
         this.createdAt = createdAt;
-        this.kycStatus = "pending"; // Mặc định là chờ xác minh
+        this.kycStatus = "pending";
+        this.pin = null; // Mới tạo chưa có PIN
     }
 
-    // Getter và Setter
+    // --- Getter & Setter ---
     public String getUid() { return uid; }
     public void setUid(String uid) { this.uid = uid; }
 
@@ -55,4 +58,8 @@ public class User {
 
     public String getKycStatus() { return kycStatus; }
     public void setKycStatus(String kycStatus) { this.kycStatus = kycStatus; }
+
+    // Getter Setter cho PIN
+    public String getPin() { return pin; }
+    public void setPin(String pin) { this.pin = pin; }
 }
