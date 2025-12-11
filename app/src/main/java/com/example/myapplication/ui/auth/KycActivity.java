@@ -7,7 +7,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.ImageDecoder;
 import android.graphics.Matrix;
-import android.media.ExifInterface; // Sử dụng thư viện gốc của Android, không cần AndroidX
+import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -23,7 +23,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.example.myapplication.R;
-import com.example.myapplication.ui.customer.CustomerMainActivity;
+// import com.example.myapplication.ui.customer.CustomerMainActivity; // <-- BỎ: Không vào màn hình chính nữa
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.storage.FirebaseStorage;
@@ -44,7 +44,9 @@ public class KycActivity extends AppCompatActivity {
     private FirebaseFirestore db;
     private String uid;
 
-    // --- 1. LAUNCHER CHỌN ẢNH TỪ GALLERY ---
+    // --- GIỮ NGUYÊN CÁC LAUNCHER CỦA BẠN VÀ ĐỒNG ĐỘI ---
+
+    // 1. LAUNCHER CHỌN ẢNH TỪ GALLERY
     private final ActivityResultLauncher<Intent> pickIdLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
@@ -75,14 +77,14 @@ public class KycActivity extends AppCompatActivity {
                 }
             });
 
-    // --- 2. LAUNCHER CHỤP ẢNH (CAMERA X) ---
+    // 2. LAUNCHER CHỤP ẢNH (CAMERA X - Của bạn bạn viết)
     private final ActivityResultLauncher<Intent> captureFaceLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                     String path = result.getData().getStringExtra("IMAGE_PATH");
                     if (path != null) {
                         try {
-                            // Gọi hàm xoay ảnh thông minh
+                            // Gọi hàm xoay ảnh thông minh (Logic của bạn)
                             bitmapFace = rotateImageIfRequired(path);
 
                             imgFace.setImageBitmap(bitmapFace);
@@ -117,7 +119,7 @@ public class KycActivity extends AppCompatActivity {
 
         btnSubmitKyc.setEnabled(false);
 
-        // Sự kiện Click
+        // Sự kiện Click (Giữ nguyên logic permission)
         btnPickId.setOnClickListener(v -> {
             if (checkStoragePermission()) openGallery(pickIdLauncher);
         });
@@ -128,8 +130,9 @@ public class KycActivity extends AppCompatActivity {
 
         btnCaptureFace.setOnClickListener(v -> {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                // Gọi Activity chụp ảnh của bạn bạn viết
                 Intent intent = new Intent(this, ImageCaptureActivity.class);
-                intent.putExtra("USE_FRONT_CAMERA", true); // Mở cam trước
+                intent.putExtra("USE_FRONT_CAMERA", true);
                 captureFaceLauncher.launch(intent);
             } else {
                 ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, 100);
@@ -139,7 +142,7 @@ public class KycActivity extends AppCompatActivity {
         btnSubmitKyc.setOnClickListener(v -> startUploadProcess());
     }
 
-    // --- CÁC HÀM HỖ TRỢ ---
+    // --- CÁC HÀM HỖ TRỢ (GIỮ NGUYÊN) ---
 
     private void openGallery(ActivityResultLauncher<Intent> launcher) {
         Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
@@ -156,11 +159,9 @@ public class KycActivity extends AppCompatActivity {
         }
     }
 
-    // --- [QUAN TRỌNG] HÀM FIX LỖI XOAY ẢNH ---
+    // --- HÀM FIX LỖI XOAY ẢNH (GIỮ NGUYÊN) ---
     private Bitmap rotateImageIfRequired(String imagePath) throws IOException {
         Bitmap bitmap = BitmapFactory.decodeFile(imagePath);
-
-        // 1. Cố gắng đọc thẻ EXIF (Metadata)
         ExifInterface exif = new ExifInterface(imagePath);
         int orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
 
@@ -171,22 +172,17 @@ public class KycActivity extends AppCompatActivity {
             case ExifInterface.ORIENTATION_ROTATE_270: rotationInDegrees = 270; break;
         }
 
-        // 2. FALLBACK: Nếu EXIF bảo "Bình thường" (0) nhưng ảnh lại nằm ngang (Rộng > Cao)
-        // Thì ta cưỡng ép xoay 90 độ. Đây là lỗi phổ biến trên Samsung/Emulator khi chụp chân dung.
         if (rotationInDegrees == 0 && bitmap.getWidth() > bitmap.getHeight()) {
             rotationInDegrees = 90;
         }
 
-        // 3. Tiến hành xoay nếu cần
         if (rotationInDegrees != 0) {
             Matrix matrix = new Matrix();
             matrix.postRotate(rotationInDegrees);
-
             Bitmap rotatedBitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
-            bitmap.recycle(); // Giải phóng ảnh cũ
+            bitmap.recycle();
             return rotatedBitmap;
         }
-
         return bitmap;
     }
 
@@ -214,7 +210,7 @@ public class KycActivity extends AppCompatActivity {
     // --- UPLOAD FIREBASE ---
 
     private void startUploadProcess() {
-        Toast.makeText(this, "Đang tải ảnh lên...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Đang tải hồ sơ...", Toast.LENGTH_SHORT).show();
         btnSubmitKyc.setEnabled(false);
 
         String pathId = "kyc/" + uid + "/id_card.jpg";
@@ -222,6 +218,7 @@ public class KycActivity extends AppCompatActivity {
 
             String pathFace = "kyc/" + uid + "/face.jpg";
             uploadImageToStorage(bitmapFace, pathFace, urlFace -> {
+                // Có đủ 2 ảnh rồi -> Gọi hàm cập nhật
                 updateUserProfile(urlIdCard, urlFace);
             });
         });
@@ -241,15 +238,32 @@ public class KycActivity extends AppCompatActivity {
                 });
     }
 
+    // --- THAY ĐỔI DUY NHẤT Ở ĐÂY: LOGIC SAU KHI UPLOAD XONG ---
     private void updateUserProfile(String urlIdCard, String urlFace) {
         db.collection("users").document(uid)
-                .update("idCardUrl", urlIdCard, "faceUrl", urlFace, "kycStatus", "verified")
+                .update(
+                        "idCardUrl", urlIdCard,
+                        "faceUrl", urlFace,
+
+                        // 1. Đổi trạng thái thành: CHỜ DUYỆT (Thay vì "verified")
+                        "kycStatus", "submitted_for_review"
+                )
                 .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(this, "KYC Thành công!", Toast.LENGTH_SHORT).show();
-                    Intent intent = new Intent(this, CustomerMainActivity.class);
+                    Toast.makeText(this, "Hồ sơ đã gửi! Vui lòng chờ duyệt.", Toast.LENGTH_LONG).show();
+
+                    // 2. Đăng xuất ngay lập tức
+                    FirebaseAuth.getInstance().signOut();
+
+                    // 3. Đuổi về màn hình Login
+                    Intent intent = new Intent(this, LoginActivity.class);
+                    // Xóa back stack để không quay lại được
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                     finish();
+                })
+                .addOnFailureListener(e -> {
+                    Toast.makeText(this, "Lỗi cập nhật: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    btnSubmitKyc.setEnabled(true);
                 });
     }
 

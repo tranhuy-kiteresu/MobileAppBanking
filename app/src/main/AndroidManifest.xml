@@ -27,9 +27,7 @@
         <activity
             android:name=".ui.auth.ImageCaptureActivity"
             android:exported="false" />
-        <activity
-            android:name=".ui.auth.CameraCaptureActivity"
-            android:exported="false" />
+
         <activity
             android:name=".ui.auth.FaceAuthActivity"
             android:exported="false" />
@@ -55,14 +53,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
         <activity
             android:name=".ui.auth.RegisterActivity"
             android:exported="false" />
         <activity
             android:name=".ui.customer.CustomerMainActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.officer.OfficerMainActivity"
             android:exported="false" />
         <activity
             android:name=".ui.customer.TransferActivity"
@@ -73,6 +69,36 @@
         <activity
             android:name=".ui.auth.KycActivity"
             android:exported="false" />
+
+
+        <activity
+            android:name=".ui.officer.OfficerMainActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.officer.OfficerCreateCustomerActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.officer.OfficerCustomerListActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.officer.OfficerCustomerDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.officer.OfficerManageRatesActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.officer.OfficerKycListActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.officer.OfficerKycReviewActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.auth.EditProfileActivity"
+            android:exported="false" />
+
+
     </application>
 
 </manifest>

@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.myapplication.R;
 import com.example.myapplication.model.Account;
 import com.example.myapplication.model.User;
+import com.example.myapplication.utils.PhoneUtils; // Dùng lại Utils ta đã viết
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -43,14 +44,6 @@ public class RegisterActivity extends AppCompatActivity {
         tvLoginLink.setOnClickListener(v -> finish());
     }
 
-    private String formatPhoneNumber(String phone) {
-        phone = phone.trim().replaceAll("[\\s-]", "");
-        if (phone.startsWith("0")) return "+84" + phone.substring(1);
-        if (phone.startsWith("84")) return "+" + phone;
-        if (!phone.startsWith("+")) return "+84" + phone;
-        return phone;
-    }
-
     private void handleRegister() {
         String name = etFullName.getText().toString().trim();
         String rawPhone = etPhone.getText().toString().trim();
@@ -62,42 +55,47 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
         if (pass.length() < 6) {
-            Toast.makeText(this, "Mật khẩu phải từ 6 ký tự trở lên", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Mật khẩu quá ngắn", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        String formattedPhone = formatPhoneNumber(rawPhone);
+        // Dùng PhoneUtils để chuẩn hóa số điện thoại
+        String formattedPhone = PhoneUtils.formatToDatabase(rawPhone);
 
         mAuth.createUserWithEmailAndPassword(email, pass)
                 .addOnCompleteListener(task -> {
                     if (task.isSuccessful()) {
                         String uid = mAuth.getCurrentUser().getUid();
-                        // Lưu user (PIN sẽ là null)
                         saveUserToFirestore(uid, name, email, formattedPhone);
                     } else {
-                        Toast.makeText(this, "Lỗi đăng ký: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "Lỗi: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
                     }
                 });
     }
 
     private void saveUserToFirestore(String uid, String name, String email, String phone) {
+        // Trạng thái ban đầu là "pending" (Chưa nộp hồ sơ KYC)
         User newUser = new User(uid, name, email, phone, "customer", new Timestamp(new Date()));
         newUser.setKycStatus("pending");
-        newUser.setPin(null); // QUAN TRỌNG: Để null để kích hoạt dialog tạo PIN ở MainActivity
+        newUser.setPin(null);
 
         db.collection("users").document(uid).set(newUser)
                 .addOnSuccessListener(aVoid -> createDefaultAccount(uid))
-                .addOnFailureListener(e -> Toast.makeText(this, "Lỗi lưu User: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                .addOnFailureListener(e -> Toast.makeText(this, "Lỗi Data: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
     private void createDefaultAccount(String uid) {
+        // Vẫn tạo tài khoản nhưng người dùng chưa truy cập được vì Login sẽ chặn
         String accountNumber = "10" + (10000000 + new Random().nextInt(90000000));
         Account newAccount = new Account(accountNumber, uid, "checking", 5000000);
 
         db.collection("accounts").document(accountNumber).set(newAccount)
                 .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(this, "Đăng ký thành công!", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Đăng ký thành công! Vui lòng xác minh danh tính.", Toast.LENGTH_SHORT).show();
+
+                    // Chuyển sang màn hình nộp hồ sơ KYC
                     Intent intent = new Intent(this, KycActivity.class);
+                    // Xóa back stack để không quay lại được màn đăng ký
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                     finish();

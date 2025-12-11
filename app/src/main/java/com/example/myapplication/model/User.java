@@ -18,6 +18,8 @@ public class User {
     // --- QUAN TRỌNG: THÊM TRƯỜNG PIN ---
     private String pin;
 
+    private String rejectionReason;
+
     public User() { }
 
     public User(String uid, String fullName, String email, String phoneNumber, String role, Timestamp createdAt) {
@@ -29,6 +31,7 @@ public class User {
         this.createdAt = createdAt;
         this.kycStatus = "pending";
         this.pin = null; // Mới tạo chưa có PIN
+        this.rejectionReason = null;
     }
 
     // --- Getter & Setter ---
@@ -62,4 +65,8 @@ public class User {
     // Getter Setter cho PIN
     public String getPin() { return pin; }
     public void setPin(String pin) { this.pin = pin; }
+
+    public String getRejectionReason() { return rejectionReason; }
+
+    public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
 }
