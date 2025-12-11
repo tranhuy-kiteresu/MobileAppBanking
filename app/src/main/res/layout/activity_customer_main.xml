@@ -55,7 +55,30 @@
         android:drawableTint="#FFFFFF"
         android:padding="12dp"
         android:layout_marginBottom="12dp"/>
-
+    <Button
+        android:id="@+id/btnScanQrMain"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="QUÉT MÃ QR CHUYỂN TIỀN"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:backgroundTint="#FF9800"
+        android:drawableStart="@android:drawable/ic_menu_camera"
+        android:drawableTint="#FFFFFF"
+        android:padding="12dp"
+        android:layout_marginBottom="12dp"/>
+    <Button
+        android:id="@+id/btnMyQr"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="MÃ QR CỦA TÔI"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:backgroundTint="#009688"
+        android:drawableStart="@android:drawable/ic_menu_gallery"
+        android:drawableTint="#FFFFFF"
+        android:padding="12dp"
+        android:layout_marginBottom="12dp"/>
     <Button
         android:id="@+id/btnHistory"
         android:layout_width="match_parent"
@@ -68,6 +91,18 @@
         android:drawableTint="#FFFFFF"
         android:padding="12dp"
         android:layout_marginBottom="24dp"/>
+    <Button
+        android:id="@+id/btnWithdraw"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="RÚT TIỀN TẠI ATM"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:backgroundTint="#FF9800"
+        android:drawableStart="@android:drawable/ic_menu_save"
+        android:drawableTint="#FFFFFF"
+        android:padding="12dp"
+        android:layout_marginBottom="12dp"/>
     <Button
         android:id="@+id/btnDeposit"
         android:layout_width="match_parent"

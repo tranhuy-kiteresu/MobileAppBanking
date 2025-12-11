@@ -45,10 +45,28 @@ dependencies {
     implementation(libs.constraintlayout)
     implementation("com.google.firebase:firebase-storage")
     implementation("com.github.bumptech.glide:glide:4.16.0")
+    implementation(libs.biometric)
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
     implementation("com.stripe:stripe-android:20.35.1")
 // Thư viện mạng (nếu cần gọi API lấy key)
     implementation("com.android.volley:volley:1.2.1")
+    // 1. ML Kit Barcode Scanning
+    implementation("com.google.mlkit:barcode-scanning:17.2.0")
+
+    // 2. CameraX (Để mở camera xịn xò hơn)
+    val cameraxVersion = "1.3.1"
+    // Hoặc phiên bản stable mới nhất: val cameraxVersion = "1.3.1"
+
+    implementation("androidx.camera:camera-core:$cameraxVersion")
+    implementation("androidx.camera:camera-camera2:$cameraxVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
+    implementation("androidx.camera:camera-view:$cameraxVersion")
+    implementation("com.google.guava:guava:31.1-android")
+    implementation("com.google.zxing:core:3.5.2")
+    implementation("org.tensorflow:tensorflow-lite:2.14.0")
+    implementation("org.tensorflow:tensorflow-lite-support:0.4.4")
+    implementation("org.tensorflow:tensorflow-lite-gpu:2.14.0")
+// Nếu muốn dùng GPU
 }

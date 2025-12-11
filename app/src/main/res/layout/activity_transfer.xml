@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -40,14 +41,39 @@
         android:background="@android:drawable/btn_dropdown"
         android:spinnerMode="dropdown"/>
 
-    <EditText
-        android:id="@+id/etReceiverAccount"
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Tài khoản nhận:"
+        android:textStyle="bold"
+        android:layout_marginTop="8dp"/>
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Số tài khoản người nhận"
-        android:inputType="number"
-        android:minHeight="48dp"/>
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="8dp">
 
+        <EditText
+            android:id="@+id/etReceiverAccount"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:hint="Nhập số tài khoản"
+            android:inputType="number"
+            android:minHeight="48dp"/>
+
+        <ImageButton
+            android:id="@+id/btnScanReceiverQr"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@android:drawable/ic_menu_camera"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Scan QR"
+            android:padding="8dp"
+            app:tint="#1565C0"/>
+    </LinearLayout>
     <TextView
         android:id="@+id/tvReceiverName"
         android:layout_width="match_parent"

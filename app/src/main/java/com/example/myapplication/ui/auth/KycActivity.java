@@ -4,6 +4,12 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.ImageDecoder;
+import android.graphics.Matrix;
+import android.media.ExifInterface; // Sử dụng thư viện gốc của Android, không cần AndroidX
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.widget.Button;
@@ -23,246 +29,230 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 
-import android.graphics.ImageDecoder;
-import android.net.Uri;
-
-import java.io.IOException;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 
 public class KycActivity extends AppCompatActivity {
 
     private ImageView imgIdCard, imgFace;
-    private Button btnPickId, btnPickFace;
-    private Button btnCaptureFace, btnSubmitKyc;   // <-- chỉ còn capture mặt
+    private Button btnPickId, btnPickFace, btnCaptureFace, btnSubmitKyc;
 
-    // Biến lưu ảnh tạm thời
     private Bitmap bitmapIdCard, bitmapFace;
     private boolean hasIdCard = false, hasFace = false;
 
-    // Firebase
     private FirebaseStorage storage;
     private FirebaseFirestore db;
     private String uid;
+
+    // --- 1. LAUNCHER CHỌN ẢNH TỪ GALLERY ---
+    private final ActivityResultLauncher<Intent> pickIdLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    Uri uri = result.getData().getData();
+                    try {
+                        bitmapIdCard = loadBitmapFromUri(uri);
+                        imgIdCard.setImageBitmap(bitmapIdCard);
+                        hasIdCard = true;
+                        checkEnableButton();
+                    } catch (IOException e) {
+                        Toast.makeText(this, "Lỗi đọc ảnh", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+
+    private final ActivityResultLauncher<Intent> pickFaceLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    Uri uri = result.getData().getData();
+                    try {
+                        bitmapFace = loadBitmapFromUri(uri);
+                        imgFace.setImageBitmap(bitmapFace);
+                        hasFace = true;
+                        checkEnableButton();
+                    } catch (IOException e) {
+                        Toast.makeText(this, "Lỗi đọc ảnh", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+
+    // --- 2. LAUNCHER CHỤP ẢNH (CAMERA X) ---
+    private final ActivityResultLauncher<Intent> captureFaceLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    String path = result.getData().getStringExtra("IMAGE_PATH");
+                    if (path != null) {
+                        try {
+                            // Gọi hàm xoay ảnh thông minh
+                            bitmapFace = rotateImageIfRequired(path);
+
+                            imgFace.setImageBitmap(bitmapFace);
+                            hasFace = true;
+                            checkEnableButton();
+                        } catch (IOException e) {
+                            Toast.makeText(this, "Lỗi xử lý ảnh: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_kyc);
 
-        // 1. Khởi tạo Firebase
         storage = FirebaseStorage.getInstance();
         db = FirebaseFirestore.getInstance();
         if (FirebaseAuth.getInstance().getCurrentUser() != null) {
             uid = FirebaseAuth.getInstance().getCurrentUser().getUid();
         }
 
-        // 2. Ánh xạ View
+        // Ánh xạ View
         imgIdCard = findViewById(R.id.imgIdCard);
         imgFace = findViewById(R.id.imgFace);
-        btnCaptureFace = findViewById(R.id.btnCaptureFace);
-        btnSubmitKyc = findViewById(R.id.btnSubmitKyc);
+
         btnPickId = findViewById(R.id.btnPickId);
         btnPickFace = findViewById(R.id.btnPickFace);
+        btnCaptureFace = findViewById(R.id.btnCaptureFace);
+        btnSubmitKyc = findViewById(R.id.btnSubmitKyc);
 
-        // Đảm bảo ban đầu nút gửi bị disable
         btnSubmitKyc.setEnabled(false);
 
-        // 3. Xin quyền Camera (Runtime Permission) – chỉ dùng cho chụp mặt
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
-                != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(
-                    this,
-                    new String[]{Manifest.permission.CAMERA},
-                    100
-            );
-        }
-
-        // 3b. Xin quyền đọc ảnh (gallery)
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES)
-                    != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(
-                        this,
-                        new String[]{Manifest.permission.READ_MEDIA_IMAGES},
-                        101
-                );
-            }
-        } else {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE)
-                    != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(
-                        this,
-                        new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},
-                        102
-                );
-            }
-        }
-
-        // 4. Sự kiện CHỤP ẢNH KHUÔN MẶT (giữ nguyên)
-        btnCaptureFace.setOnClickListener(v -> {
-            Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-            launcherFace.launch(intent);
-        });
-
-        // 4b. Sự kiện CHỌN ẢNH TỪ MÁY
-
-        // Chọn ảnh CCCD từ gallery (phần 1: chỉ upload)
+        // Sự kiện Click
         btnPickId.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-            intent.setType("image/*");
-            pickIdLauncher.launch(intent);
+            if (checkStoragePermission()) openGallery(pickIdLauncher);
         });
 
-        // Chọn ảnh khuôn mặt từ gallery (phần 2: upload)
         btnPickFace.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-            intent.setType("image/*");
-            pickFaceLauncher.launch(intent);
+            if (checkStoragePermission()) openGallery(pickFaceLauncher);
         });
 
-        // 5. Sự kiện Gửi hồ sơ
+        btnCaptureFace.setOnClickListener(v -> {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                Intent intent = new Intent(this, ImageCaptureActivity.class);
+                intent.putExtra("USE_FRONT_CAMERA", true); // Mở cam trước
+                captureFaceLauncher.launch(intent);
+            } else {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CAMERA}, 100);
+            }
+        });
+
         btnSubmitKyc.setOnClickListener(v -> startUploadProcess());
     }
 
-    // --- XỬ LÝ KẾT QUẢ CAMERA ---
+    // --- CÁC HÀM HỖ TRỢ ---
 
-    // Kết quả chụp Mặt (vẫn giữ)
-    ActivityResultLauncher<Intent> launcherFace = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(),
-            result -> {
-                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    bitmapFace = (Bitmap) result.getData().getExtras().get("data");
-                    imgFace.setImageBitmap(bitmapFace);
-                    imgFace.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    hasFace = true;
-                    checkEnableButton();
-                }
-            });
+    private void openGallery(ActivityResultLauncher<Intent> launcher) {
+        Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+        intent.setType("image/*");
+        launcher.launch(intent);
+    }
 
-    // --- XỬ LÝ CHỌN ẢNH TỪ GALLERY ---
+    private Bitmap loadBitmapFromUri(Uri uri) throws IOException {
+        if (Build.VERSION.SDK_INT >= 28) {
+            ImageDecoder.Source source = ImageDecoder.createSource(getContentResolver(), uri);
+            return ImageDecoder.decodeBitmap(source);
+        } else {
+            return MediaStore.Images.Media.getBitmap(getContentResolver(), uri);
+        }
+    }
 
-    // Chọn ảnh CCCD từ gallery
-    private final ActivityResultLauncher<Intent> pickIdLauncher =
-            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    Uri uri = result.getData().getData();
-                    if (uri != null) {
-                        try {
-                            Bitmap bmp;
-                            if (android.os.Build.VERSION.SDK_INT >= 28) {
-                                ImageDecoder.Source source =
-                                        ImageDecoder.createSource(getContentResolver(), uri);
-                                bmp = ImageDecoder.decodeBitmap(source);
-                            } else {
-                                bmp = MediaStore.Images.Media.getBitmap(getContentResolver(), uri);
-                            }
-                            bitmapIdCard = bmp;
-                            imgIdCard.setImageBitmap(bitmapIdCard);
-                            imgIdCard.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                            hasIdCard = true;
-                            checkEnableButton();
-                        } catch (IOException e) {
-                            Toast.makeText(this, "Không đọc được ảnh CCCD", Toast.LENGTH_SHORT).show();
-                        }
-                    }
-                }
-            });
+    // --- [QUAN TRỌNG] HÀM FIX LỖI XOAY ẢNH ---
+    private Bitmap rotateImageIfRequired(String imagePath) throws IOException {
+        Bitmap bitmap = BitmapFactory.decodeFile(imagePath);
 
-    // Chọn ảnh khuôn mặt từ gallery
-    private final ActivityResultLauncher<Intent> pickFaceLauncher =
-            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    Uri uri = result.getData().getData();
-                    if (uri != null) {
-                        try {
-                            Bitmap bmp;
-                            if (android.os.Build.VERSION.SDK_INT >= 28) {
-                                ImageDecoder.Source source =
-                                        ImageDecoder.createSource(getContentResolver(), uri);
-                                bmp = ImageDecoder.decodeBitmap(source);
-                            } else {
-                                bmp = MediaStore.Images.Media.getBitmap(getContentResolver(), uri);
-                            }
-                            bitmapFace = bmp;
-                            imgFace.setImageBitmap(bitmapFace);
-                            imgFace.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                            hasFace = true;
-                            checkEnableButton();
-                        } catch (IOException e) {
-                            Toast.makeText(this, "Không đọc được ảnh khuôn mặt", Toast.LENGTH_SHORT).show();
-                        }
-                    }
-                }
-            });
+        // 1. Cố gắng đọc thẻ EXIF (Metadata)
+        ExifInterface exif = new ExifInterface(imagePath);
+        int orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+
+        int rotationInDegrees = 0;
+        switch (orientation) {
+            case ExifInterface.ORIENTATION_ROTATE_90: rotationInDegrees = 90; break;
+            case ExifInterface.ORIENTATION_ROTATE_180: rotationInDegrees = 180; break;
+            case ExifInterface.ORIENTATION_ROTATE_270: rotationInDegrees = 270; break;
+        }
+
+        // 2. FALLBACK: Nếu EXIF bảo "Bình thường" (0) nhưng ảnh lại nằm ngang (Rộng > Cao)
+        // Thì ta cưỡng ép xoay 90 độ. Đây là lỗi phổ biến trên Samsung/Emulator khi chụp chân dung.
+        if (rotationInDegrees == 0 && bitmap.getWidth() > bitmap.getHeight()) {
+            rotationInDegrees = 90;
+        }
+
+        // 3. Tiến hành xoay nếu cần
+        if (rotationInDegrees != 0) {
+            Matrix matrix = new Matrix();
+            matrix.postRotate(rotationInDegrees);
+
+            Bitmap rotatedBitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
+            bitmap.recycle(); // Giải phóng ảnh cũ
+            return rotatedBitmap;
+        }
+
+        return bitmap;
+    }
+
+    private boolean checkStoragePermission() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.READ_MEDIA_IMAGES}, 200);
+                return false;
+            }
+        } else {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 200);
+                return false;
+            }
+        }
+        return true;
+    }
 
     private void checkEnableButton() {
-        // Chỉ bật nút Gửi khi đã có đủ 2 ảnh (CCCD + mặt)
         if (hasIdCard && hasFace) {
             btnSubmitKyc.setEnabled(true);
         }
     }
 
-    // --- LOGIC UPLOAD LÊN FIREBASE STORAGE ---
+    // --- UPLOAD FIREBASE ---
 
     private void startUploadProcess() {
-        Toast.makeText(this, "Đang tải ảnh lên hệ thống...", Toast.LENGTH_SHORT).show();
-        btnSubmitKyc.setEnabled(false); // Chặn bấm liên tục
+        Toast.makeText(this, "Đang tải ảnh lên...", Toast.LENGTH_SHORT).show();
+        btnSubmitKyc.setEnabled(false);
 
-        // 1. Upload CCCD
         String pathId = "kyc/" + uid + "/id_card.jpg";
         uploadImageToStorage(bitmapIdCard, pathId, urlIdCard -> {
 
-            // 2. Upload Face (Sau khi ảnh 1 xong)
             String pathFace = "kyc/" + uid + "/face.jpg";
             uploadImageToStorage(bitmapFace, pathFace, urlFace -> {
-
-                // 3. Cập nhật vào Firestore
                 updateUserProfile(urlIdCard, urlFace);
             });
         });
     }
 
-    // Hàm upload chung
     private void uploadImageToStorage(Bitmap bitmap, String path, OnUploadCallback callback) {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        bitmap.compress(Bitmap.CompressFormat.JPEG, 100, baos);
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, baos);
         byte[] data = baos.toByteArray();
 
         StorageReference ref = storage.getReference().child(path);
-
         ref.putBytes(data)
-                .addOnSuccessListener(taskSnapshot -> {
-                    ref.getDownloadUrl().addOnSuccessListener(uri -> {
-                        callback.onSuccess(uri.toString());
-                    });
-                })
+                .addOnSuccessListener(taskSnapshot -> ref.getDownloadUrl().addOnSuccessListener(uri -> callback.onSuccess(uri.toString())))
                 .addOnFailureListener(e -> {
                     Toast.makeText(this, "Lỗi upload: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                     btnSubmitKyc.setEnabled(true);
                 });
     }
 
-    // Cập nhật thông tin User trong Firestore
     private void updateUserProfile(String urlIdCard, String urlFace) {
         db.collection("users").document(uid)
-                .update(
-                        "idCardUrl", urlIdCard,
-                        "faceUrl", urlFace,
-                        "kycStatus", "verified"
-                )
+                .update("idCardUrl", urlIdCard, "faceUrl", urlFace, "kycStatus", "verified")
                 .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(this, "Xác minh danh tính thành công!", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "KYC Thành công!", Toast.LENGTH_SHORT).show();
                     Intent intent = new Intent(this, CustomerMainActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                     finish();
-                })
-                .addOnFailureListener(e -> {
-                    Toast.makeText(this, "Lỗi cập nhật hồ sơ: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                 });
     }
 
-    // Interface callback để xử lý bất đồng bộ
     interface OnUploadCallback {
         void onSuccess(String url);
     }
