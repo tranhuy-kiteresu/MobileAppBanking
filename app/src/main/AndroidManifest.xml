@@ -4,6 +4,8 @@
 
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <uses-feature
         android:name="android.hardware.camera"
@@ -25,9 +27,11 @@
         android:theme="@style/Theme.MyApplication"
         tools:targetApi="31">
         <activity
+            android:name=".ui.customer.MapActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.auth.ImageCaptureActivity"
             android:exported="false" />
-
         <activity
             android:name=".ui.auth.FaceAuthActivity"
             android:exported="false" />
@@ -53,7 +57,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
         <activity
             android:name=".ui.auth.RegisterActivity"
             android:exported="false" />
@@ -69,8 +72,6 @@
         <activity
             android:name=".ui.auth.KycActivity"
             android:exported="false" />
-
-
         <activity
             android:name=".ui.officer.OfficerMainActivity"
             android:exported="false" />
@@ -89,16 +90,16 @@
         <activity
             android:name=".ui.officer.OfficerKycListActivity"
             android:exported="false" />
-
         <activity
             android:name=".ui.officer.OfficerKycReviewActivity"
             android:exported="false" />
-
         <activity
             android:name=".ui.auth.EditProfileActivity"
             android:exported="false" />
 
-
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="AIzaSyAGxCGir6oJYZ7BoqdBmpYmjB0Fn4tQ8nE" />
     </application>
 
 </manifest>

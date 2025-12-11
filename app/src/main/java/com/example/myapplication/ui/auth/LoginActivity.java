@@ -2,8 +2,10 @@ package com.example.myapplication.ui.auth;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout; // Import LinearLayout cho nút tìm ATM
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -13,7 +15,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.myapplication.R;
 import com.example.myapplication.model.User;
 import com.example.myapplication.ui.customer.CustomerMainActivity;
+import com.example.myapplication.ui.customer.MapActivity; // Import MapActivity
 import com.example.myapplication.ui.officer.OfficerMainActivity;
+import com.example.myapplication.utils.SeedHelper;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 
@@ -22,6 +26,7 @@ public class LoginActivity extends AppCompatActivity {
     private EditText etEmail, etPassword;
     private Button btnLogin;
     private TextView tvRegisterLink;
+    private LinearLayout btnFindAtm; // Khai báo nút Tìm ATM
 
     private FirebaseAuth mAuth;
     private FirebaseFirestore db;
@@ -30,20 +35,32 @@ public class LoginActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
-
+        SeedHelper.seedAtmsToFirebase();
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
 
+        // Ánh xạ View
         etEmail = findViewById(R.id.etEmail);
         etPassword = findViewById(R.id.etPassword);
         btnLogin = findViewById(R.id.btnLogin);
         tvRegisterLink = findViewById(R.id.tvRegisterLink);
+        btnFindAtm = findViewById(R.id.btnFindAtm); // Ánh xạ nút Tìm ATM từ layout
 
+        // Sự kiện Đăng nhập
         btnLogin.setOnClickListener(v -> handleLogin());
 
+        // Sự kiện chuyển qua Đăng ký
         tvRegisterLink.setOnClickListener(v -> {
             startActivity(new Intent(this, RegisterActivity.class));
         });
+
+        // Sự kiện nút Tìm ATM (Không cần đăng nhập)
+        if (btnFindAtm != null) {
+            btnFindAtm.setOnClickListener(v -> {
+                Intent intent = new Intent(LoginActivity.this, MapActivity.class);
+                startActivity(intent);
+            });
+        }
     }
 
     private void handleLogin() {
@@ -58,9 +75,13 @@ public class LoginActivity extends AppCompatActivity {
         mAuth.signInWithEmailAndPassword(email, password)
                 .addOnCompleteListener(task -> {
                     if (task.isSuccessful()) {
-                        checkUserStatus(mAuth.getCurrentUser().getUid());
+                        // Lấy UID an toàn
+                        if (mAuth.getCurrentUser() != null) {
+                            checkUserStatus(mAuth.getCurrentUser().getUid());
+                        }
                     } else {
-                        Toast.makeText(this, "Đăng nhập thất bại: " + task.getException().getMessage(), Toast.LENGTH_SHORT).show();
+                        String errorMsg = task.getException() != null ? task.getException().getMessage() : "Lỗi không xác định";
+                        Toast.makeText(this, "Đăng nhập thất bại: " + errorMsg, Toast.LENGTH_SHORT).show();
                     }
                 });
     }
@@ -73,11 +94,13 @@ public class LoginActivity extends AppCompatActivity {
                     User user = documentSnapshot.toObject(User.class);
                     if (user == null) return;
 
+                    // 1. Nếu là Nhân viên -> Vào màn hình Officer
                     if ("officer".equals(user.getRole())) {
                         navigate(OfficerMainActivity.class);
                         return;
                     }
 
+                    // 2. Nếu là Khách hàng -> Kiểm tra trạng thái KYC
                     String status = user.getKycStatus();
 
                     if ("verified".equals(status)) {
@@ -93,11 +116,11 @@ public class LoginActivity extends AppCompatActivity {
                         showRejectedAlert(reason);
                     }
                     else {
-                        // Chưa nộp bao giờ -> Vào KycActivity
+                        // Chưa nộp hồ sơ hoặc pending -> Vào làm KYC
                         Toast.makeText(this, "Bạn cần hoàn tất hồ sơ!", Toast.LENGTH_SHORT).show();
                         Intent intent = new Intent(LoginActivity.this, KycActivity.class);
                         startActivity(intent);
-                        finish(); // Không finish ở đây nếu bạn muốn user back lại login, nhưng thường là finish để tránh back
+                        finish();
                     }
                 })
                 .addOnFailureListener(e -> {
@@ -129,10 +152,17 @@ public class LoginActivity extends AppCompatActivity {
                 .setMessage("Lý do: " + reason + "\n\nBạn cần cập nhật lại thông tin hoặc hình ảnh để được xét duyệt lại.")
                 .setPositiveButton("Sửa hồ sơ ngay", (dialog, which) -> {
                     // Chuyển sang màn hình EditProfileActivity
-                    // QUAN TRỌNG: KHÔNG ĐĂNG XUẤT, giữ session để User lấy được thông tin cũ
-                    Intent intent = new Intent(LoginActivity.this, EditProfileActivity.class);
-                    startActivity(intent);
-                    finish();
+                    // (Lưu ý: Bạn cần chắc chắn đã tạo file EditProfileActivity.java rồi nhé)
+                    try {
+                        Intent intent = new Intent(LoginActivity.this, EditProfileActivity.class);
+                        startActivity(intent);
+                        finish();
+                    } catch (Exception e) {
+                        // Fallback nếu chưa có EditProfileActivity thì về lại KycActivity
+                        Intent intent = new Intent(LoginActivity.this, KycActivity.class);
+                        startActivity(intent);
+                        finish();
+                    }
                 })
                 .setNegativeButton("Đăng xuất", (dialog, which) -> {
                     mAuth.signOut();
