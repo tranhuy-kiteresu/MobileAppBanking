@@ -26,7 +26,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.myapplication.R;
 import com.example.myapplication.model.Account;
 import com.example.myapplication.model.User;
-import com.example.myapplication.ui.auth.FaceAuthActivity; // Import Activity mới
+import com.example.myapplication.ui.auth.FaceAuthActivity;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentReference;
@@ -52,7 +52,7 @@ public class TransferActivity extends AppCompatActivity {
     private String myAccountNumber, myUid;
     private double myBalance;
     private String receiverUid, receiverName;
-    private User myUserProfile; // Lưu thông tin user (để lấy faceUrl và PIN)
+    private User myUserProfile;
 
     // --- Biến trạng thái ---
     private boolean isInternalTransfer = true;
@@ -61,13 +61,12 @@ public class TransferActivity extends AppCompatActivity {
 
     // --- Cấu hình Logic ---
     private CountDownTimer otpTimer;
-    private static final double HIGH_VALUE_THRESHOLD = 2000000; // Ngưỡng 2 triệu
+    private static final double HIGH_VALUE_THRESHOLD = 2000000;
 
     // =========================================================================
     //                        KHU VỰC XỬ LÝ KẾT QUẢ TRẢ VỀ
     // =========================================================================
 
-    // 1. Nhận kết quả từ màn hình Quét QR (ScanTransferActivity)
     private final ActivityResultLauncher<Intent> scanQrLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -75,7 +74,6 @@ public class TransferActivity extends AppCompatActivity {
                     String scannedAccount = result.getData().getStringExtra("SCANNED_ACCOUNT");
                     if (scannedAccount != null) {
                         etReceiverAccount.setText(scannedAccount);
-                        // Nếu là nội bộ thì tự động bấm nút kiểm tra
                         if (isInternalTransfer) {
                             btnCheckUser.performClick();
                         }
@@ -84,12 +82,10 @@ public class TransferActivity extends AppCompatActivity {
             }
     );
 
-    // 2. Nhận kết quả từ màn hình Xác thực khuôn mặt (FaceAuthActivity) - QUAN TRỌNG
     private final ActivityResultLauncher<Intent> faceAuthLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
                 if (result.getResultCode() == RESULT_OK) {
-                    // FaceAuthActivity báo về là OK -> Chuyển sang bước OTP
                     showLiveDigitalOtpDialog();
                 } else {
                     Toast.makeText(this, "Xác thực khuôn mặt thất bại hoặc bị hủy", Toast.LENGTH_SHORT).show();
@@ -102,7 +98,6 @@ public class TransferActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_transfer);
 
-        // 1. Khởi tạo Firebase
         db = FirebaseFirestore.getInstance();
         if (FirebaseAuth.getInstance().getCurrentUser() != null) {
             myUid = FirebaseAuth.getInstance().getCurrentUser().getUid();
@@ -111,19 +106,15 @@ public class TransferActivity extends AppCompatActivity {
             return;
         }
 
-        // 2. Khởi tạo View & Cài đặt
         initViews();
         setupBankSpinner();
 
-        // 3. Tải dữ liệu
         loadMyAccountInfo();
         loadMyUserProfile();
 
-        // 4. Xử lý Intent từ màn hình chính (nếu có quét QR trước)
         String preFilledAccount = getIntent().getStringExtra("PRE_FILLED_ACCOUNT");
         if (preFilledAccount != null && !preFilledAccount.isEmpty()) {
             etReceiverAccount.setText(preFilledAccount);
-            // Delay xíu để UI kịp render nút check
             etReceiverAccount.postDelayed(() -> {
                 if (btnCheckUser.getVisibility() == View.VISIBLE) {
                     btnCheckUser.performClick();
@@ -131,7 +122,6 @@ public class TransferActivity extends AppCompatActivity {
             }, 500);
         }
 
-        // 5. Sự kiện Click
         btnCheckUser.setOnClickListener(v -> checkReceiver());
         btnConfirmTransfer.setOnClickListener(v -> initiateTransferProcess());
 
@@ -188,8 +178,6 @@ public class TransferActivity extends AppCompatActivity {
             }
         });
     }
-
-    // --- TẢI DỮ LIỆU ---
 
     private void loadMyUserProfile() {
         db.collection("users").document(myUid).get()
@@ -259,7 +247,7 @@ public class TransferActivity extends AppCompatActivity {
                         if (receiver != null) {
                             receiverName = receiver.getFullName();
                             tvReceiverName.setText("Người nhận: " + receiverName);
-                            tvReceiverName.setTextColor(Color.parseColor("#4CAF50")); // Xanh lá
+                            tvReceiverName.setTextColor(Color.parseColor("#4CAF50"));
                             receiverUid = receiver.getUid();
                             btnConfirmTransfer.setEnabled(true);
                         }
@@ -267,12 +255,7 @@ public class TransferActivity extends AppCompatActivity {
                 });
     }
 
-    // =========================================================================
-    //                        LOGIC ĐIỀU HƯỚNG XÁC THỰC
-    // =========================================================================
-
     private void initiateTransferProcess() {
-        // 1. Validate Input
         String amountStr = etAmount.getText().toString().trim();
         if (amountStr.isEmpty()) {
             etAmount.setError("Nhập số tiền");
@@ -289,40 +272,29 @@ public class TransferActivity extends AppCompatActivity {
             return;
         }
 
-        // 2. Kiểm tra dữ liệu User đã tải xong chưa
         if (myUserProfile == null) {
             Toast.makeText(this, "Đang tải dữ liệu bảo mật...", Toast.LENGTH_SHORT).show();
             loadMyUserProfile();
             return;
         }
 
-        // 3. QUYẾT ĐỊNH PHƯƠNG THỨC XÁC THỰC
         if (amount >= HIGH_VALUE_THRESHOLD) {
-            // Trường hợp 1: >= 2 Triệu -> Gọi Activity FaceAuth
             openFaceAuthActivity();
         } else {
-            // Trường hợp 2: < 2 Triệu -> Gọi Dialog PIN
             showPinAuthDialog();
         }
     }
 
-    // --- HÀM GỌI SANG ACTIVITY MỚI ĐỂ TRÁNH CRASH ---
     private void openFaceAuthActivity() {
-        // Kiểm tra xem User có ảnh Face chưa
         if (myUserProfile.getFaceUrl() == null || myUserProfile.getFaceUrl().isEmpty()) {
             Toast.makeText(this, "Bạn chưa đăng ký eKYC! Vui lòng cập nhật hồ sơ.", Toast.LENGTH_LONG).show();
             return;
         }
-
-        // Tạo Intent gọi FaceAuthActivity
         Intent intent = new Intent(this, FaceAuthActivity.class);
-        intent.putExtra("FACE_URL", myUserProfile.getFaceUrl()); // Truyền URL ảnh gốc qua để so sánh
-
-        // Gọi bằng launcher
+        intent.putExtra("FACE_URL", myUserProfile.getFaceUrl());
         faceAuthLauncher.launch(intent);
     }
 
-    // --- HÀM XÁC THỰC PIN (CŨ) ---
     private void showPinAuthDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("Xác thực PIN");
@@ -344,17 +316,12 @@ public class TransferActivity extends AppCompatActivity {
             String inputPin = input.getText().toString().trim();
             if (myRealPin != null && inputPin.equals(myRealPin)) {
                 dialog.dismiss();
-                // PIN đúng -> Chuyển sang OTP
                 showLiveDigitalOtpDialog();
             } else {
                 input.setError("Sai mã PIN!");
             }
         });
     }
-
-    // =========================================================================
-    //                        LOGIC SMART OTP & GIAO DỊCH
-    // =========================================================================
 
     private void showLiveDigitalOtpDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -405,7 +372,6 @@ public class TransferActivity extends AppCompatActivity {
             public void onTick(long millisUntilFinished) {
                 tvTimer.setText("Mã đổi sau: " + millisUntilFinished / 1000 + "s");
             }
-
             public void onFinish() {
                 startOtpCycle(tvOtp, tvTimer);
             }
@@ -426,6 +392,8 @@ public class TransferActivity extends AppCompatActivity {
             performExternalTransaction();
         }
     }
+
+    // --- CẬP NHẬT: CHUYỂN SANG INVOICE SAU KHI THÀNH CÔNG ---
 
     private void performInternalTransaction() {
         final DocumentReference senderRef = db.collection("accounts").document(myAccountNumber);
@@ -461,9 +429,18 @@ public class TransferActivity extends AppCompatActivity {
             transaction.set(newTransRef, transData);
             return null;
         }).addOnSuccessListener(o -> {
-            Toast.makeText(this, "Chuyển nội bộ thành công!", Toast.LENGTH_SHORT).show();
-            setResult(RESULT_OK);
-            finish();
+            // MỞ MÀN HÌNH HÓA ĐƠN
+            Intent intent = new Intent(TransferActivity.this, InvoiceActivity.class);
+            intent.putExtra("AMOUNT", amount);
+            intent.putExtra("SOURCE", myAccountNumber);
+            // Ghép tên + STK người nhận
+            intent.putExtra("RECEIVER", receiverName + " (" + etReceiverAccount.getText().toString() + ")");
+            intent.putExtra("CONTENT", content);
+            intent.putExtra("TIME", System.currentTimeMillis());
+            intent.putExtra("TRANS_ID", "TRX_INT_" + System.currentTimeMillis()); // Mã giao dịch giả lập
+
+            startActivity(intent);
+            finish(); // Đóng màn hình chuyển tiền
         }).addOnFailureListener(e -> Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
@@ -498,9 +475,18 @@ public class TransferActivity extends AppCompatActivity {
             transaction.set(newTransRef, transData);
             return null;
         }).addOnSuccessListener(o -> {
-            Toast.makeText(this, "Chuyển liên ngân hàng thành công!", Toast.LENGTH_SHORT).show();
-            setResult(RESULT_OK);
-            finish();
+            // MỞ MÀN HÌNH HÓA ĐƠN
+            Intent intent = new Intent(TransferActivity.this, InvoiceActivity.class);
+            intent.putExtra("AMOUNT", amount);
+            intent.putExtra("SOURCE", myAccountNumber);
+            // Ghép STK + Tên Ngân hàng
+            intent.putExtra("RECEIVER", targetAccount + " (" + selectedBankName + ")");
+            intent.putExtra("CONTENT", content);
+            intent.putExtra("TIME", System.currentTimeMillis());
+            intent.putExtra("TRANS_ID", "TRX_EXT_" + System.currentTimeMillis());
+
+            startActivity(intent);
+            finish(); // Đóng màn hình chuyển tiền
         }).addOnFailureListener(e -> Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 }

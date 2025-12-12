@@ -2,6 +2,7 @@ package com.example.myapplication.ui.customer;
 
 import android.Manifest;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -60,6 +61,7 @@ public class WithdrawActivity extends AppCompatActivity {
     private double myBalance;
     private CountDownTimer otpTimer;
     private static final double TRANSACTION_FEE = 1100;
+
     // Helper quét QR
     private QRCodeScannerHelper qrScannerHelper;
 
@@ -97,11 +99,7 @@ public class WithdrawActivity extends AppCompatActivity {
         qrScannerHelper = new QRCodeScannerHelper(this, this, previewView, new QRCodeScannerHelper.QRCodeResultListener() {
             @Override
             public void onQRCodeFound(String qrCode) {
-                // Chạy trên UI Thread để cập nhật giao diện
-                runOnUiThread(() -> {
-                    // Gọi hàm kiểm tra mã QR trên Firebase ngay lập tức
-                    verifyScannedQr(qrCode);
-                });
+                runOnUiThread(() -> verifyScannedQr(qrCode));
             }
 
             @Override
@@ -113,7 +111,6 @@ public class WithdrawActivity extends AppCompatActivity {
         // 5. Các sự kiện Click
         btnConfirmWithdraw.setOnClickListener(v -> validateAndSubmit());
 
-        // Bấm nút Scan -> Check quyền -> Mở Camera
         btnScanQr.setOnClickListener(v -> {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                 openCamera();
@@ -122,17 +119,14 @@ public class WithdrawActivity extends AppCompatActivity {
             }
         });
 
-        // Nút đóng camera thủ công
         btnCloseCamera.setOnClickListener(v -> closeCamera());
     }
 
     private void initViews() {
-        // Ánh xạ View Camera
         cameraContainer = findViewById(R.id.cameraContainer);
         previewView = findViewById(R.id.previewView);
         btnCloseCamera = findViewById(R.id.btnCloseCamera);
 
-        // Ánh xạ View nhập liệu
         etAtmId = findViewById(R.id.etAtmId);
         etAmount = findViewById(R.id.etAmount);
         tvBalanceInfo = findViewById(R.id.tvBalanceInfo);
@@ -143,32 +137,27 @@ public class WithdrawActivity extends AppCompatActivity {
     // --- LOGIC CAMERA ---
 
     private void openCamera() {
-        cameraContainer.setVisibility(View.VISIBLE); // Hiện khung camera
-        etAtmId.clearFocus(); // Ẩn bàn phím nếu đang hiện
-        qrScannerHelper.startCamera(); // Bắt đầu quét
+        cameraContainer.setVisibility(View.VISIBLE);
+        etAtmId.clearFocus();
+        qrScannerHelper.startCamera();
     }
 
     private void closeCamera() {
-        cameraContainer.setVisibility(View.GONE); // Ẩn khung camera
-        qrScannerHelper.stopCamera(); // Dừng quét
+        cameraContainer.setVisibility(View.GONE);
+        qrScannerHelper.stopCamera();
     }
 
-    // Hàm kiểm tra mã QR sau khi quét
     private void verifyScannedQr(String scannedId) {
-        // Tạm đóng camera để tránh quét liên tục
         qrScannerHelper.stopCamera();
-
         Toast.makeText(this, "Đang kiểm tra mã: " + scannedId, Toast.LENGTH_SHORT).show();
 
         db.collection("atms").document(scannedId).get()
                 .addOnSuccessListener(documentSnapshot -> {
                     if (documentSnapshot.exists()) {
-                        // 1. MÃ ĐÚNG -> Có tồn tại trong Database
                         Atm atm = documentSnapshot.toObject(Atm.class);
                         if (atm != null) {
-                            etAtmId.setText(atm.getId()); // Điền ID vào ô
-                            closeCamera(); // Đóng giao diện camera
-
+                            etAtmId.setText(atm.getId());
+                            closeCamera();
                             new AlertDialog.Builder(this)
                                     .setTitle("Đã tìm thấy ATM")
                                     .setMessage("Kết nối thành công tới: " + atm.getName())
@@ -176,7 +165,6 @@ public class WithdrawActivity extends AppCompatActivity {
                                     .show();
                         }
                     } else {
-                        // 2. MÃ SAI -> Không tìm thấy trong Database
                         showInvalidQrDialog(scannedId);
                     }
                 })
@@ -188,7 +176,6 @@ public class WithdrawActivity extends AppCompatActivity {
 
     private void showInvalidQrDialog(String invalidCode) {
         closeCamera();
-
         new AlertDialog.Builder(this)
                 .setTitle("Mã QR không hợp lệ")
                 .setMessage("Mã \"" + invalidCode + "\" không tồn tại trong hệ thống.\nVui lòng quét lại.")
@@ -200,7 +187,6 @@ public class WithdrawActivity extends AppCompatActivity {
     // --- LOGIC LOAD DATA ---
 
     private void loadMyData() {
-        // Lấy thông tin tài khoản Checking
         db.collection("accounts")
                 .whereEqualTo("ownerId", myUid)
                 .whereEqualTo("type", "checking")
@@ -216,7 +202,6 @@ public class WithdrawActivity extends AppCompatActivity {
                     }
                 });
 
-        // Lấy PIN của User
         db.collection("users").document(myUid).get().addOnSuccessListener(doc -> {
             User user = doc.toObject(User.class);
             if (user != null) myRealPin = user.getPin();
@@ -254,7 +239,6 @@ public class WithdrawActivity extends AppCompatActivity {
             loadMyData(); return;
         }
 
-        // Kiểm tra trạng thái ATM lần cuối trước khi nhập PIN
         checkAtmAvailability(atmId, amount);
     }
 
@@ -265,7 +249,6 @@ public class WithdrawActivity extends AppCompatActivity {
                         Atm atm = doc.toObject(Atm.class);
                         if (atm != null && "active".equals(atm.getStatus())) {
                             if (atm.getCurrentBalance() >= amount) {
-                                // ATM ok -> Hiện Dialog nhập PIN
                                 showPinAuthDialog(atmId, amount);
                             } else {
                                 Toast.makeText(this, "Máy ATM tạm thời hết tiền mặt", Toast.LENGTH_LONG).show();
@@ -302,7 +285,6 @@ public class WithdrawActivity extends AppCompatActivity {
             String inputPin = input.getText().toString().trim();
             if (inputPin.equals(myRealPin)) {
                 dialog.dismiss();
-                // PIN đúng -> Hiện Digital OTP
                 showLiveDigitalOtpDialog(atmId, amount);
             } else {
                 input.setError("Sai mã PIN!");
@@ -329,7 +311,7 @@ public class WithdrawActivity extends AppCompatActivity {
         tvDetails.setGravity(Gravity.CENTER);
         tvDetails.setPadding(0, 0, 0, 30);
         layout.addView(tvDetails);
-        // --------------------------
+
         final TextView tvOtp = new TextView(this);
         tvOtp.setTextSize(32);
         tvOtp.setTypeface(null, Typeface.BOLD);
@@ -368,7 +350,6 @@ public class WithdrawActivity extends AppCompatActivity {
             public void onTick(long millisUntilFinished) {
                 tvTimer.setText("Mã đổi sau: " + millisUntilFinished / 1000 + "s");
             }
-
             public void onFinish() {
                 startOtpCycle(tvOtp, tvTimer);
             }
@@ -382,7 +363,7 @@ public class WithdrawActivity extends AppCompatActivity {
         }
     }
 
-    // --- TRANSACTION LOGIC ---
+    // --- TRANSACTION LOGIC & MỞ HÓA ĐƠN ---
 
     private void processWithdrawal(String atmId, double amount) {
         Toast.makeText(this, "Đang xử lý...", Toast.LENGTH_SHORT).show();
@@ -397,17 +378,16 @@ public class WithdrawActivity extends AppCompatActivity {
 
             if (acc == null || atm == null) throw new FirebaseFirestoreException("Lỗi dữ liệu", FirebaseFirestoreException.Code.ABORTED);
 
-            // 1. TRỪ TIỀN USER (GỐC + PHÍ)
+            // 1. TRỪ TIỀN USER
             double totalDeduction = amount + TRANSACTION_FEE;
             double newUserBalance = acc.getBalance() - totalDeduction;
             transaction.update(userAccRef, "balance", newUserBalance);
 
-            // 2. TRỪ TIỀN TRONG MÁY ATM (CHỈ TRỪ GỐC)
-            // Vì máy chỉ nhả ra tờ tiền, không nhả ra phí
+            // 2. TRỪ TIỀN ATM
             double newAtmBalance = atm.getCurrentBalance() - amount;
             transaction.update(atmRef, "currentBalance", newAtmBalance);
 
-            // 3. LƯU LỊCH SỬ GIAO DỊCH
+            // 3. LƯU LỊCH SỬ
             DocumentReference newTransRef = db.collection("transactions").document();
             Map<String, Object> transData = new HashMap<>();
             transData.put("senderId", myUid);
@@ -415,13 +395,8 @@ public class WithdrawActivity extends AppCompatActivity {
             transData.put("sourceAccount", myAccountNumber);
             transData.put("receiverAccount", atmId);
             transData.put("receiverName", atm.getName());
-
-            // Lưu tổng tiền đã trừ (để hiển thị lịch sử cho đúng số dư biến động)
             transData.put("amount", totalDeduction);
-
-            // Ghi chú rõ ràng
-            transData.put("content", "Rút tiền ATM: " + String.format("%,.0f", amount) + " + Phí: " + String.format("%,.0f", TRANSACTION_FEE));
-
+            transData.put("content", "Rút tiền ATM: " + String.format("%,.0f", amount));
             transData.put("bankName", "NOVA BANK ATM");
             transData.put("timestamp", new Timestamp(new Date()));
             transData.put("type", "withdraw");
@@ -429,12 +404,18 @@ public class WithdrawActivity extends AppCompatActivity {
             transaction.set(newTransRef, transData);
             return null;
         }).addOnSuccessListener(o -> {
-            new AlertDialog.Builder(this)
-                    .setTitle("Giao dịch thành công")
-                    .setMessage("Đã gửi lệnh thành công!\nATM " + atmId + " đang nhả tiền.\n\nĐã trừ: " + String.format("%,.0f", (amount + TRANSACTION_FEE)) + " VND")
-                    .setPositiveButton("ĐÓNG", (d, w) -> finish())
-                    .setCancelable(false)
-                    .show();
+            // MỞ MÀN HÌNH HÓA ĐƠN
+            Intent intent = new Intent(WithdrawActivity.this, InvoiceActivity.class);
+            intent.putExtra("AMOUNT", amount);
+            intent.putExtra("FEE", TRANSACTION_FEE); // <--- QUAN TRỌNG: Truyền phí 1.100
+            intent.putExtra("SOURCE", myAccountNumber);
+            intent.putExtra("RECEIVER", "Máy ATM (" + atmId + ")");
+            intent.putExtra("CONTENT", "Rút tiền mặt tại trụ ATM");
+            intent.putExtra("TIME", System.currentTimeMillis());
+            intent.putExtra("TRANS_ID", "TRX_ATM_" + System.currentTimeMillis());
+
+            startActivity(intent);
+            finish();
         }).addOnFailureListener(e -> {
             Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             btnConfirmWithdraw.setEnabled(true);

@@ -2,6 +2,7 @@ package com.example.myapplication.utils;
 
 import android.util.Log;
 import com.example.myapplication.model.Atm;
+import com.example.myapplication.model.Branch;
 import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.ArrayList;
 import java.util.List;
@@ -59,6 +60,48 @@ public class SeedHelper {
                     .set(atm)
                     .addOnSuccessListener(aVoid -> Log.d("Seed", "Đã thêm thành công: " + atm.getName()))
                     .addOnFailureListener(e -> Log.e("Seed", "Lỗi thêm: " + atm.getName()));
+        }
+    }
+    public static void seedBranchesToFirebase() {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        List<Branch> branchList = new ArrayList<>();
+
+        // 1. Chi nhánh Nam Sài Gòn (Gần TDTU)
+        branchList.add(new Branch("BR001", "CN Nam Sài Gòn",
+                "19 Nguyễn Hữu Thọ, Tân Phong, Q7",
+                "028 3775 5035", "08:00 - 17:00",
+                10.732668, 106.699764));
+
+        // 2. Chi nhánh Phú Mỹ Hưng (Khu tài chính)
+        branchList.add(new Branch("BR002", "CN Phú Mỹ Hưng",
+                "801 Nguyễn Văn Linh, Tân Phú, Q7",
+                "028 5411 2233", "08:00 - 16:30",
+                10.729606, 106.705623));
+
+        // 3. PGD Huỳnh Tấn Phát (Khu dân cư đông đúc)
+        branchList.add(new Branch("BR003", "PGD Huỳnh Tấn Phát",
+                "458 Huỳnh Tấn Phát, Bình Thuận, Q7",
+                "028 3872 1234", "08:00 - 17:00",
+                10.743892, 106.732451));
+
+        // 4. PGD Him Lam (Khu Sunrise City)
+        branchList.add(new Branch("BR004", "PGD Him Lam",
+                "27 Nguyễn Hữu Thọ, Tân Hưng, Q7",
+                "028 3622 9988", "08:00 - 17:00",
+                10.736029, 106.700591));
+
+        // 5. PGD Crescent Mall
+        branchList.add(new Branch("BR005", "PGD Crescent Mall",
+                "101 Tôn Dật Tiên, Tân Phú, Q7",
+                "028 5413 8899", "09:00 - 18:00",
+                10.729224, 106.719688));
+
+        // Đẩy lên collection "branches"
+        for (Branch br : branchList) {
+            db.collection("branches").document(br.getId())
+                    .set(br)
+                    .addOnSuccessListener(aVoid -> Log.d("Seed", "Đã thêm Chi nhánh: " + br.getName()))
+                    .addOnFailureListener(e -> Log.e("Seed", "Lỗi thêm Chi nhánh: " + br.getName()));
         }
     }
 }
