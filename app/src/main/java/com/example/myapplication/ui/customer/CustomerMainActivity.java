@@ -38,7 +38,11 @@ public class CustomerMainActivity extends AppCompatActivity {
     // Khai báo các View
     private TextView tvWelcome;
     private RecyclerView rvAccounts;
-    private Button btnLogout, btnOpenTransfer, btnHistory, btnDeposit, btnWithdraw, btnMyQr, btnScanQrMain;
+    private Button btnLoan, btnLogout, btnOpenTransfer, btnHistory, btnDeposit, btnWithdraw, btnMyQr, btnScanQrMain;
+
+    // --- [THÊM MỚI] Khai báo nút Tiết kiệm ---
+    private Button btnSavings;
+
     private ProgressBar progressBar;
 
     // Biến lưu số tài khoản chính (để tạo QR cá nhân)
@@ -100,6 +104,10 @@ public class CustomerMainActivity extends AppCompatActivity {
         btnHistory = findViewById(R.id.btnHistory);
         btnDeposit = findViewById(R.id.btnDeposit);
         btnWithdraw = findViewById(R.id.btnWithdraw);
+        btnLoan = findViewById(R.id.btnLoan);
+
+        // --- [THÊM MỚI] Ánh xạ nút Tiết kiệm ---
+        btnSavings = findViewById(R.id.btnSavings);
 
         progressBar = findViewById(R.id.progressBar);
 
@@ -112,6 +120,22 @@ public class CustomerMainActivity extends AppCompatActivity {
         checkAndLoadUserProfile();
 
         // 5. Cài đặt sự kiện Click cho các nút
+
+        // --- [THÊM MỚI] Sự kiện mở màn hình Tiết kiệm ---
+        if (btnSavings != null) {
+            btnSavings.setOnClickListener(v -> {
+                Intent intent = new Intent(CustomerMainActivity.this, SavingsActivity.class);
+                startActivity(intent);
+            });
+        }
+
+        if (btnLoan != null) {
+            btnLoan.setOnClickListener(v -> {
+                Intent intent = new Intent(CustomerMainActivity.this, LoanActivity.class);
+                startActivity(intent);
+            });
+        }
+
 
         // -> Nút Quét QR (Mới)
         btnScanQrMain.setOnClickListener(v -> {
@@ -166,7 +190,7 @@ public class CustomerMainActivity extends AppCompatActivity {
     }
 
     // =============================================================
-    // KHU VỰC LOGIC: USER PROFILE & PIN
+    // KHU VỰC LOGIC: USER PROFILE & PIN (GIỮ NGUYÊN)
     // =============================================================
 
     private void checkAndLoadUserProfile() {
@@ -228,7 +252,7 @@ public class CustomerMainActivity extends AppCompatActivity {
     }
 
     // =============================================================
-    // KHU VỰC LOGIC: TẢI TÀI KHOẢN
+    // KHU VỰC LOGIC: TẢI TÀI KHOẢN (GIỮ NGUYÊN)
     // =============================================================
 
     private void startListeningToAccounts() {
@@ -259,7 +283,7 @@ public class CustomerMainActivity extends AppCompatActivity {
     }
 
     // =============================================================
-    // KHU VỰC LOGIC: HIỂN THỊ MÃ QR CÁ NHÂN
+    // KHU VỰC LOGIC: HIỂN THỊ MÃ QR CÁ NHÂN (GIỮ NGUYÊN)
     // =============================================================
 
     private void showMyQrDialog() {
@@ -277,6 +301,7 @@ public class CustomerMainActivity extends AppCompatActivity {
         ImageView ivQr = view.findViewById(R.id.ivMyQrCode);
         TextView tvAccNum = view.findViewById(R.id.tvMyAccountNumberQr);
         Button btnClose = view.findViewById(R.id.btnCloseDialog);
+
 
         // Hiển thị số tài khoản
         tvAccNum.setText("STK: " + myPrimaryAccountNumber);

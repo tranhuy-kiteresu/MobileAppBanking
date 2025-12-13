@@ -21,7 +21,9 @@ import com.google.firebase.firestore.Query;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class HistoryActivity extends AppCompatActivity {
 
@@ -110,10 +112,31 @@ public class HistoryActivity extends AppCompatActivity {
                 });
     }
 
+    // --- HÀM HỢP NHẤT VÀ LỌC TRÙNG (ĐÃ SỬA) ---
     private void mergeAndDisplay() {
         displayList.clear();
-        displayList.addAll(sentList);
-        displayList.addAll(receivedList);
+
+        // Sử dụng Set để kiểm tra trùng lặp dựa trên TransactionID
+        Set<String> addedIds = new HashSet<>();
+        List<Transaction> tempMerged = new ArrayList<>();
+
+        // Thêm danh sách Gửi
+        for (Transaction t : sentList) {
+            // Nếu ID chưa có trong Set thì thêm vào
+            if (addedIds.add(t.getTransactionId())) {
+                tempMerged.add(t);
+            }
+        }
+
+        // Thêm danh sách Nhận
+        for (Transaction t : receivedList) {
+            // Nếu ID chưa có trong Set thì thêm vào (tránh trùng nếu tự chuyển cho mình)
+            if (addedIds.add(t.getTransactionId())) {
+                tempMerged.add(t);
+            }
+        }
+
+        displayList.addAll(tempMerged);
 
         // Sắp xếp lại theo thời gian (Mới nhất lên đầu)
         Collections.sort(displayList, (t1, t2) -> {

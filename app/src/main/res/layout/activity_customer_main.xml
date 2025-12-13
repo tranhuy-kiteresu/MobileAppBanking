@@ -43,104 +43,147 @@
         </LinearLayout>
     </LinearLayout>
 
-    <Button
-        android:id="@+id/btnOpenTransfer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="CHUYỂN TIỀN NGAY"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:backgroundTint="#4CAF50"
-        android:drawableStart="@android:drawable/ic_menu_send"
-        android:drawableTint="#FFFFFF"
-        android:padding="12dp"
-        android:layout_marginBottom="12dp"/>
-    <Button
-        android:id="@+id/btnScanQrMain"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="QUÉT MÃ QR CHUYỂN TIỀN"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:backgroundTint="#FF9800"
-        android:drawableStart="@android:drawable/ic_menu_camera"
-        android:drawableTint="#FFFFFF"
-        android:padding="12dp"
-        android:layout_marginBottom="12dp"/>
-    <Button
-        android:id="@+id/btnMyQr"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="MÃ QR CỦA TÔI"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:backgroundTint="#009688"
-        android:drawableStart="@android:drawable/ic_menu_gallery"
-        android:drawableTint="#FFFFFF"
-        android:padding="12dp"
-        android:layout_marginBottom="12dp"/>
-    <Button
-        android:id="@+id/btnHistory"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="LỊCH SỬ GIAO DỊCH"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:backgroundTint="#2196F3"
-        android:drawableStart="@android:drawable/ic_menu_recent_history"
-        android:drawableTint="#FFFFFF"
-        android:padding="12dp"
-        android:layout_marginBottom="24dp"/>
-    <Button
-        android:id="@+id/btnWithdraw"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="RÚT TIỀN TẠI ATM"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:backgroundTint="#FF9800"
-        android:drawableStart="@android:drawable/ic_menu_save"
-        android:drawableTint="#FFFFFF"
-        android:padding="12dp"
-        android:layout_marginBottom="12dp"/>
-    <Button
-        android:id="@+id/btnDeposit"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="NẠP TIỀN VÀO TÀI KHOẢN"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:backgroundTint="#673AB7"
-        android:drawableStart="@android:drawable/ic_input_add"
-        android:drawableTint="#FFFFFF"
-        android:padding="12dp"
-        android:layout_marginBottom="12dp"/>
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="DANH SÁCH TÀI KHOẢN"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        android:textColor="#616161"
-        android:layout_marginBottom="8dp"/>
-
-    <FrameLayout
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvAccounts"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"/>
-
-        <ProgressBar
-            android:id="@+id/progressBar"
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:visibility="gone"/>
-    </FrameLayout>
+            android:orientation="vertical">
+
+            <Button
+                android:id="@+id/btnOpenTransfer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="CHUYỂN TIỀN NGAY"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:backgroundTint="#4CAF50"
+                android:drawableStart="@android:drawable/ic_menu_send"
+                android:drawableTint="#FFFFFF"
+                android:padding="12dp"
+                android:layout_marginBottom="12dp"/>
+
+            <Button
+                android:id="@+id/btnSavings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="SỔ TIẾT KIỆM &amp; ĐẦU TƯ"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:backgroundTint="#009688"
+                android:drawableStart="@android:drawable/ic_menu_agenda"
+                android:drawableTint="#FFFFFF"
+                android:padding="12dp"
+                android:layout_marginBottom="12dp"/>
+
+            <Button
+                android:id="@+id/btnLoan"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="KHOẢN VAY VÀ TÍN DỤNG"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:backgroundTint="#009688"
+                android:drawableStart="@android:drawable/ic_menu_agenda"
+                android:drawableTint="#FFFFFF"
+                android:padding="12dp"
+                android:layout_marginBottom="12dp"/>
+
+            <Button
+                android:id="@+id/btnScanQrMain"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="QUÉT MÃ QR CHUYỂN TIỀN"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:backgroundTint="#FF9800"
+                android:drawableStart="@android:drawable/ic_menu_camera"
+                android:drawableTint="#FFFFFF"
+                android:padding="12dp"
+                android:layout_marginBottom="12dp"/>
+
+            <Button
+                android:id="@+id/btnMyQr"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="MÃ QR CỦA TÔI"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:backgroundTint="#3F51B5"
+                android:drawableStart="@android:drawable/ic_menu_gallery"
+                android:drawableTint="#FFFFFF"
+                android:padding="12dp"
+                android:layout_marginBottom="12dp"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="12dp">
+
+                <Button
+                    android:id="@+id/btnDeposit"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="NẠP TIỀN"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:backgroundTint="#673AB7"
+                    android:layout_marginEnd="5dp"/>
+
+                <Button
+                    android:id="@+id/btnWithdraw"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="RÚT TIỀN"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:backgroundTint="#E91E63"
+                    android:layout_marginStart="5dp"/>
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnHistory"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="LỊCH SỬ GIAO DỊCH"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:backgroundTint="#607D8B"
+                android:drawableStart="@android:drawable/ic_menu_recent_history"
+                android:drawableTint="#FFFFFF"
+                android:padding="12dp"
+                android:layout_marginBottom="24dp"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="DANH SÁCH TÀI KHOẢN CỦA BẠN"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="#616161"
+                android:layout_marginBottom="8dp"/>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvAccounts"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false"/>
+
+            <ProgressBar
+                android:id="@+id/progressBar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:visibility="gone"/>
+
+        </LinearLayout>
+    </ScrollView>
 
     <Button
         android:id="@+id/btnLogout"
@@ -149,6 +192,6 @@
         android:text="ĐĂNG XUẤT"
         android:textColor="#FFFFFF"
         android:backgroundTint="#EF5350"
-        android:layout_marginTop="16dp"/>
+        android:layout_marginTop="10dp"/>
 
 </LinearLayout>

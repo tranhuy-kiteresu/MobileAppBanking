@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFFFFF">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="MỞ SỔ TIẾT KIỆM ONLINE"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="#00796B"
+            android:gravity="center"
+            android:layout_marginBottom="30dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="1. Chọn nguồn tiền (Tài khoản chính)"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/tvCheckingBalance"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Số dư khả dụng: Đang tải..."
+            android:padding="10dp"
+            android:background="#E0F2F1"
+            android:layout_marginBottom="20dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="2. Nhập số tiền gửi"
+            android:textStyle="bold"/>
+
+        <EditText
+            android:id="@+id/etAmount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="VD: 10,000,000"
+            android:inputType="number"
+            android:minHeight="48dp"
+            android:layout_marginBottom="20dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="3. Chọn kỳ hạn gửi"
+            android:textStyle="bold"/>
+
+        <RadioGroup
+            android:id="@+id/rgTerms"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="20dp">
+
+            <RadioButton
+                android:id="@+id/rb3Month"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="3 Tháng - Lãi suất ..."/>
+
+            <RadioButton
+                android:id="@+id/rb6Month"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="6 Tháng - Lãi suất ..."/>
+
+            <RadioButton
+                android:id="@+id/rb12Month"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="12 Tháng - Lãi suất ..."/>
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="4. Hình thức trả lãi"
+            android:textStyle="bold"/>
+
+        <RadioGroup
+            android:id="@+id/rgPaymentType"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="20dp">
+
+            <RadioButton
+                android:id="@+id/rbPayEndTerm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Cuối kỳ"
+                android:checked="true"
+                android:layout_marginEnd="20dp"/>
+
+            <RadioButton
+                android:id="@+id/rbPayMonthly"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Hàng tháng"/>
+        </RadioGroup>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#FFF8E1"
+            android:padding="15dp">
+
+            <TextView
+                android:id="@+id/tvProfitLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="DỰ TÍNH TỔNG LÃI"
+                android:textStyle="bold"
+                android:textColor="#F57F17"/>
+
+            <TextView
+                android:id="@+id/tvProfit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="0 đ"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:layout_marginTop="5dp"/>
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnConfirmOpen"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:text="XÁC NHẬN MỞ SỔ"
+            android:backgroundTint="#00796B"
+            android:layout_marginTop="30dp"/>
+    </LinearLayout>
+</ScrollView>

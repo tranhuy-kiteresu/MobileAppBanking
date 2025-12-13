@@ -3,20 +3,34 @@ package com.example.myapplication.adapter;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.myapplication.R;
 import com.example.myapplication.model.Account;
 import com.example.myapplication.utils.MoneyUtils;
+import java.text.SimpleDateFormat;
 import java.util.List;
+import java.util.Locale;
 
 public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.AccountViewHolder> {
 
     private List<Account> accountList;
+    private OnItemClickListener listener;
 
     public AccountAdapter(List<Account> accountList) {
         this.accountList = accountList;
+        this.listener = null; // Không có sự kiện click nút
+    }
+
+    public interface OnItemClickListener {
+        void onSettleClick(Account account);
+    }
+
+    public AccountAdapter(List<Account> accountList, OnItemClickListener listener) {
+        this.accountList = accountList;
+        this.listener = listener;
     }
 
     @NonNull
@@ -30,46 +44,93 @@ public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.AccountV
     public void onBindViewHolder(@NonNull AccountViewHolder holder, int position) {
         Account account = accountList.get(position);
 
-        // 1. Hiển thị thông tin chung
-        holder.tvAccountNumber.setText("STK: " + account.getAccountNumber());
+        holder.tvAccountNumber.setText("TK: " + account.getAccountNumber());
+        // Với khoản vay, Balance là DƯ NỢ (số tiền còn nợ)
         holder.tvBalance.setText(MoneyUtils.formatVND(account.getBalance()));
 
         String type = account.getType() != null ? account.getType() : "unknown";
-        holder.tvAccountType.setText(type.toUpperCase() + " ACCOUNT");
+        String typeDisplay = "";
+        if ("saving".equals(type)) typeDisplay = "SỔ TIẾT KIỆM";
+        else if ("mortgage".equals(type)) typeDisplay = "KHOẢN VAY";
+        else typeDisplay = "TÀI KHOẢN CHÍNH";
 
-        // 2. Xử lý hiển thị riêng cho từng loại
+        holder.tvAccountType.setText(typeDisplay);
+
+        // Kiểm tra trạng thái chung
+        boolean isActive = "active".equals(account.getStatus());
+
+        // --- LOGIC SỔ TIẾT KIỆM ---
         if ("saving".equals(type)) {
-            // Loại Tiết Kiệm: Hiện lãi suất
             holder.tvExtraInfo.setVisibility(View.VISIBLE);
-            // Nhân 100 để ra phần trăm (0.055 -> 5.5%)
             double rate = account.getAppliedInterestRate() * 100;
-            holder.tvExtraInfo.setText("Lãi suất: " + String.format("%.1f", rate) + "%/năm");
+            StringBuilder info = new StringBuilder();
+            info.append("Lãi suất: ").append(String.format("%.1f", rate)).append("%/năm");
+            info.append(account.isMonthlyInterest() ? " (Trả hàng tháng)" : " (Trả cuối kỳ)");
 
-        } else if ("mortgage".equals(type)) {
-            // Loại Vay: Hiện số tiền phải trả hàng tháng
+            if (account.getMaturityDate() != null) {
+                SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
+                info.append("\nĐáo hạn: ").append(sdf.format(account.getMaturityDate().toDate()));
+            }
+            if ("closed".equals(account.getStatus())) info.append("\n[ĐÃ TẤT TOÁN]");
+
+            holder.tvExtraInfo.setText(info.toString());
+
+            // Nút Tất toán
+            if (listener != null && isActive) {
+                holder.btnSettle.setVisibility(View.VISIBLE);
+                holder.btnSettle.setText("TẤT TOÁN");
+                holder.btnSettle.setOnClickListener(v -> listener.onSettleClick(account));
+            } else {
+                holder.btnSettle.setVisibility(View.GONE);
+            }
+
+        }
+        // --- LOGIC KHOẢN VAY (CẬP NHẬT MỚI) ---
+        else if ("mortgage".equals(type)) {
             holder.tvExtraInfo.setVisibility(View.VISIBLE);
-            holder.tvExtraInfo.setText("Trả hàng tháng: " + MoneyUtils.formatVND(account.getMonthlyPayment()));
+
+            // Kiểm tra kiểu trả nợ để hiển thị text phù hợp
+            String frequency = "/tháng";
+            if ("bi_weekly_payment".equals(account.getInterestPaymentType())) {
+                frequency = "/2 tuần";
+            }
+
+            String info = "Cần trả: " + MoneyUtils.formatVND(account.getMonthlyPayment()) + frequency +
+                    "\nLãi suất vay: " + (account.getAppliedInterestRate()*100) + "%/năm";
+
+            if ("closed".equals(account.getStatus())) info += "\n[ĐÃ TRẢ HẾT NỢ]";
+
+            holder.tvExtraInfo.setText(info);
+
+            // Nút Trả nợ
+            if (listener != null && isActive) {
+                holder.btnSettle.setVisibility(View.VISIBLE);
+                holder.btnSettle.setText("TRẢ KỲ NÀY"); // Đổi text nút
+                holder.btnSettle.setOnClickListener(v -> listener.onSettleClick(account));
+            } else {
+                holder.btnSettle.setVisibility(View.GONE);
+            }
 
         } else {
-            // Loại Checking hoặc khác: Ẩn đi
             holder.tvExtraInfo.setVisibility(View.GONE);
+            holder.btnSettle.setVisibility(View.GONE);
         }
     }
 
     @Override
-    public int getItemCount() {
-        return accountList.size();
-    }
+    public int getItemCount() { return accountList.size(); }
 
     public static class AccountViewHolder extends RecyclerView.ViewHolder {
-        TextView tvAccountType, tvBalance, tvAccountNumber, tvExtraInfo; // Thêm tvExtraInfo
+        TextView tvAccountType, tvBalance, tvAccountNumber, tvExtraInfo;
+        Button btnSettle;
 
         public AccountViewHolder(@NonNull View itemView) {
             super(itemView);
             tvAccountType = itemView.findViewById(R.id.tvAccountType);
             tvBalance = itemView.findViewById(R.id.tvBalance);
             tvAccountNumber = itemView.findViewById(R.id.tvAccountNumber);
-            tvExtraInfo = itemView.findViewById(R.id.tvExtraInfo); // Ánh xạ
+            tvExtraInfo = itemView.findViewById(R.id.tvExtraInfo);
+            btnSettle = itemView.findViewById(R.id.btnSettle);
         }
     }
 }

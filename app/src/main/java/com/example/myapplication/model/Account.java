@@ -1,41 +1,55 @@
 package com.example.myapplication.model;
 
+import com.google.firebase.Timestamp;
+
 public class Account {
     private String accountNumber;
-    private String ownerId; // UID của người sở hữu (liên kết với bảng users)
-    private String type;    // "checking" (thanh toán), "saving" (tiết kiệm), "mortgage" (vay)
+    private String ownerId;
+    private String type;    // "checking", "saving", "mortgage"
     private double balance;
 
-    // --- Các trường dành riêng (Optional) ---
-    // Dành cho Saving: Lãi suất đã chốt khi mở sổ
+    // --- Các trường cũ ---
     private double appliedInterestRate;
-
-    // Dành cho Mortgage: Số tiền phải trả hàng tháng
     private double monthlyPayment;
+    private int term; // Kỳ hạn (tháng)
+    private Timestamp maturityDate; // Ngày đáo hạn
 
-    // BẮT BUỘC: Constructor rỗng cho Firestore
+    // --- [QUAN TRỌNG] Trường trạng thái (active/closed) ---
+    private String status;
+
+    // --- Các trường cho trả lãi định kỳ ---
+    private String interestPaymentType; // "end_of_term" hoặc "monthly"
+    private Timestamp lastInterestDate; // Ngày trả lãi gần nhất
+
+    // Constructor rỗng (Bắt buộc cho Firestore)
     public Account() { }
 
-    // Constructor dùng khi tạo tài khoản mới (thường dùng cho Checking)
+    // Constructor cho Checking (Tài khoản thanh toán)
     public Account(String accountNumber, String ownerId, String type, double balance) {
         this.accountNumber = accountNumber;
         this.ownerId = ownerId;
         this.type = type;
         this.balance = balance;
-
-        // Mặc định các trường kia bằng 0
-        this.appliedInterestRate = 0;
-        this.monthlyPayment = 0;
+        this.status = "active"; // Mặc định là active
     }
 
-    // Constructor đầy đủ (dùng cho Saving/Mortgage sau này)
-    public Account(String accountNumber, String ownerId, String type, double balance, double appliedInterestRate, double monthlyPayment) {
+    // Constructor đầy đủ cho Savings (Sổ tiết kiệm)
+    public Account(String accountNumber, String ownerId, String type, double balance,
+                   double appliedInterestRate, double monthlyPayment, int term, Timestamp maturityDate,
+                   String interestPaymentType, Timestamp lastInterestDate) {
         this.accountNumber = accountNumber;
         this.ownerId = ownerId;
         this.type = type;
         this.balance = balance;
         this.appliedInterestRate = appliedInterestRate;
         this.monthlyPayment = monthlyPayment;
+        this.term = term;
+        this.maturityDate = maturityDate;
+        this.interestPaymentType = interestPaymentType;
+        this.lastInterestDate = lastInterestDate;
+
+        // [QUAN TRỌNG] Gán mặc định trạng thái là active khi mở sổ mới
+        this.status = "active";
     }
 
     // --- Getter và Setter ---
@@ -56,4 +70,25 @@ public class Account {
 
     public double getMonthlyPayment() { return monthlyPayment; }
     public void setMonthlyPayment(double monthlyPayment) { this.monthlyPayment = monthlyPayment; }
+
+    public int getTerm() { return term; }
+    public void setTerm(int term) { this.term = term; }
+
+    public Timestamp getMaturityDate() { return maturityDate; }
+    public void setMaturityDate(Timestamp maturityDate) { this.maturityDate = maturityDate; }
+
+    public String getInterestPaymentType() { return interestPaymentType; }
+    public void setInterestPaymentType(String interestPaymentType) { this.interestPaymentType = interestPaymentType; }
+
+    public Timestamp getLastInterestDate() { return lastInterestDate; }
+    public void setLastInterestDate(Timestamp lastInterestDate) { this.lastInterestDate = lastInterestDate; }
+
+    // [QUAN TRỌNG] Getter Setter cho Status
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    // Helper function
+    public boolean isMonthlyInterest() {
+        return "monthly".equals(interestPaymentType);
+    }
 }
