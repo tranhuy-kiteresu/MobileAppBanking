@@ -5,8 +5,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Matrix; // <--- Cần Import cái này
-import android.media.ExifInterface; // <--- Cần Import cái này để đọc góc xoay
+import android.graphics.Matrix;
+import android.media.ExifInterface;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -92,11 +92,29 @@ public class ImageCaptureActivity extends AppCompatActivity {
 
                 imageCapture = new ImageCapture.Builder().build();
 
+                // --- [ĐOẠN NÀY LÀ LOGIC CŨ CỦA BẠN] ---
                 CameraSelector cameraSelector = isFrontCamera ?
                         CameraSelector.DEFAULT_FRONT_CAMERA : CameraSelector.DEFAULT_BACK_CAMERA;
 
                 cameraProvider.unbindAll();
-                cameraProvider.bindToLifecycle(this, cameraSelector, preview, imageCapture);
+
+                // --- [CHỈ THÊM TRY-CATCH ĐỂ KHÔNG CRASH TRÊN MÁY ẢO] ---
+                try {
+                    // Cố gắng mở đúng camera yêu cầu (Logic gốc)
+                    cameraProvider.bindToLifecycle(this, cameraSelector, preview, imageCapture);
+                } catch (IllegalArgumentException e) {
+                    // Nếu máy ảo lỗi không tìm thấy Cam Sau/Trước -> Mở đại camera nào cũng được (Webcam)
+                    CameraSelector anyCamera = CameraSelector.DEFAULT_BACK_CAMERA;
+                    // Thử lại lần nữa (thường máy ảo sẽ nhận cái này)
+                    try {
+                        // Nếu vẫn lỗi, dùng builder rỗng để lấy camera đầu tiên tìm thấy
+                        anyCamera = new CameraSelector.Builder().build();
+                        cameraProvider.bindToLifecycle(this, anyCamera, preview, imageCapture);
+                    } catch (Exception ex) {
+                        Toast.makeText(this, "Lỗi: Máy ảo không nhận Camera", Toast.LENGTH_SHORT).show();
+                    }
+                }
+                // -------------------------------------------------------
 
             } catch (ExecutionException | InterruptedException e) {
                 Toast.makeText(this, "Không mở được camera", Toast.LENGTH_SHORT).show();
@@ -107,9 +125,11 @@ public class ImageCaptureActivity extends AppCompatActivity {
     private void takePhoto() {
         if (imageCapture == null) return;
 
-        // Lấy góc xoay màn hình để CameraX ghi Metadata cho đúng
-        int rotation = getWindowManager().getDefaultDisplay().getRotation();
-        imageCapture.setTargetRotation(rotation);
+        // Code cũ: Lấy góc xoay (Có thêm try-catch nhỏ để an toàn)
+        try {
+            int rotation = getWindowManager().getDefaultDisplay().getRotation();
+            imageCapture.setTargetRotation(rotation);
+        } catch (Exception e) { }
 
         progressBar.setVisibility(View.VISIBLE);
         btnCapture.setEnabled(false);
@@ -121,7 +141,7 @@ public class ImageCaptureActivity extends AppCompatActivity {
             @Override
             public void onImageSaved(@NonNull ImageCapture.OutputFileResults outputFileResults) {
                 progressBar.setVisibility(View.GONE);
-                showReviewUI(); // Gọi hàm hiển thị đã được nâng cấp
+                showReviewUI();
             }
 
             @Override
@@ -133,12 +153,10 @@ public class ImageCaptureActivity extends AppCompatActivity {
         });
     }
 
-    // --- HÀM NÀY ĐÃ ĐƯỢC SỬA ĐỂ XOAY ẢNH ---
     private void showReviewUI() {
         Bitmap bitmap = BitmapFactory.decodeFile(photoFile.getAbsolutePath());
 
         try {
-            // 1. Đọc Metadata EXIF từ file ảnh để biết nó đang bị xoay thế nào
             ExifInterface exif = new ExifInterface(photoFile.getAbsolutePath());
             int orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED);
 
@@ -155,7 +173,6 @@ public class ImageCaptureActivity extends AppCompatActivity {
                     break;
             }
 
-            // 2. Nếu ảnh bị xoay, dùng Matrix để xoay ngược lại cho đúng
             if (rotationInDegrees != 0) {
                 Matrix matrix = new Matrix();
                 matrix.postRotate(rotationInDegrees);
@@ -166,7 +183,6 @@ public class ImageCaptureActivity extends AppCompatActivity {
             e.printStackTrace();
         }
 
-        // Hiển thị ảnh đã xoay đúng chiều
         imgReview.setImageBitmap(bitmap);
         imgReview.setVisibility(View.VISIBLE);
         viewFinder.setVisibility(View.GONE);
@@ -198,6 +214,8 @@ public class ImageCaptureActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        cameraExecutor.shutdown();
+        if (cameraExecutor != null) {
+            cameraExecutor.shutdown();
+        }
     }
 }

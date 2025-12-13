@@ -68,8 +68,7 @@ public class OfficerKycListActivity extends AppCompatActivity {
             @Override public void onTabReselected(TabLayout.Tab tab) {}
         });
 
-        // Load lần đầu
-        loadDataByStatus(currentStatus);
+        // [ĐÃ SỬA 1] Xóa dòng loadDataByStatus ở đây để tránh gọi 2 lần (vì onResume sẽ tự gọi)
     }
 
     @Override
@@ -80,7 +79,10 @@ public class OfficerKycListActivity extends AppCompatActivity {
 
     private void loadDataByStatus(String status) {
         progressBar.setVisibility(View.VISIBLE);
-        userList.clear();
+
+        // [ĐÃ SỬA 2] Không xóa list ở đây nữa (tránh xóa nhầm khi mạng lag)
+        // userList.clear();
+
         adapter.notifyDataSetChanged();
 
         db.collection("users")
@@ -88,6 +90,10 @@ public class OfficerKycListActivity extends AppCompatActivity {
                 .get()
                 .addOnSuccessListener(snapshots -> {
                     progressBar.setVisibility(View.GONE);
+
+                    // [QUAN TRỌNG] Xóa sạch dữ liệu cũ TẠI ĐÂY trước khi nạp mới
+                    userList.clear();
+
                     if (snapshots.isEmpty()) {
                         tvEmpty.setVisibility(View.VISIBLE);
                     } else {
