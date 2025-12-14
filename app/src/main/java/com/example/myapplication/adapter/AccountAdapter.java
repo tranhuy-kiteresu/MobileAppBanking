@@ -19,9 +19,12 @@ public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.AccountV
     private List<Account> accountList;
     private OnItemClickListener listener;
 
+    // Biến trạng thái hiển thị số dư (Mặc định là false - Ẩn)
+    private boolean isShowBalance = false;
+
     public AccountAdapter(List<Account> accountList) {
         this.accountList = accountList;
-        this.listener = null; // Không có sự kiện click nút
+        this.listener = null;
     }
 
     public interface OnItemClickListener {
@@ -31,6 +34,12 @@ public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.AccountV
     public AccountAdapter(List<Account> accountList, OnItemClickListener listener) {
         this.accountList = accountList;
         this.listener = listener;
+    }
+
+    // Hàm cập nhật trạng thái hiển thị từ Activity
+    public void setShowBalance(boolean isShow) {
+        this.isShowBalance = isShow;
+        notifyDataSetChanged(); // Vẽ lại toàn bộ list
     }
 
     @NonNull
@@ -45,21 +54,34 @@ public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.AccountV
         Account account = accountList.get(position);
 
         holder.tvAccountNumber.setText("TK: " + account.getAccountNumber());
-        // Với khoản vay, Balance là DƯ NỢ (số tiền còn nợ)
-        holder.tvBalance.setText(MoneyUtils.formatVND(account.getBalance()));
 
         String type = account.getType() != null ? account.getType() : "unknown";
         String typeDisplay = "";
+
+        // Xác định loại tài khoản để hiển thị tên
         if ("saving".equals(type)) typeDisplay = "SỔ TIẾT KIỆM";
         else if ("mortgage".equals(type)) typeDisplay = "KHOẢN VAY";
         else typeDisplay = "TÀI KHOẢN CHÍNH";
 
         holder.tvAccountType.setText(typeDisplay);
 
-        // Kiểm tra trạng thái chung
+        // --- [LOGIC MỚI] XỬ LÝ ẨN/HIỆN SỐ DƯ ---
+        if ("checking".equals(type)) {
+            // Nếu là Checking -> Phụ thuộc vào nút con mắt (isShowBalance)
+            if (isShowBalance) {
+                holder.tvBalance.setText(MoneyUtils.formatVND(account.getBalance()));
+            } else {
+                holder.tvBalance.setText("******");
+            }
+        } else {
+            // Nếu là Saving hoặc Mortgage -> LUÔN LUÔN HIỆN TIỀN
+            holder.tvBalance.setText(MoneyUtils.formatVND(account.getBalance()));
+        }
+        // ---------------------------------------
+
         boolean isActive = "active".equals(account.getStatus());
 
-        // --- LOGIC SỔ TIẾT KIỆM ---
+        // --- Logic hiển thị chi tiết Sổ tiết kiệm ---
         if ("saving".equals(type)) {
             holder.tvExtraInfo.setVisibility(View.VISIBLE);
             double rate = account.getAppliedInterestRate() * 100;
@@ -75,7 +97,6 @@ public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.AccountV
 
             holder.tvExtraInfo.setText(info.toString());
 
-            // Nút Tất toán
             if (listener != null && isActive) {
                 holder.btnSettle.setVisibility(View.VISIBLE);
                 holder.btnSettle.setText("TẤT TOÁN");
@@ -85,16 +106,13 @@ public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.AccountV
             }
 
         }
-        // --- LOGIC KHOẢN VAY (CẬP NHẬT MỚI) ---
+        // --- Logic hiển thị chi tiết Khoản vay ---
         else if ("mortgage".equals(type)) {
             holder.tvExtraInfo.setVisibility(View.VISIBLE);
-
-            // Kiểm tra kiểu trả nợ để hiển thị text phù hợp
             String frequency = "/tháng";
             if ("bi_weekly_payment".equals(account.getInterestPaymentType())) {
                 frequency = "/2 tuần";
             }
-
             String info = "Cần trả: " + MoneyUtils.formatVND(account.getMonthlyPayment()) + frequency +
                     "\nLãi suất vay: " + (account.getAppliedInterestRate()*100) + "%/năm";
 
@@ -102,16 +120,16 @@ public class AccountAdapter extends RecyclerView.Adapter<AccountAdapter.AccountV
 
             holder.tvExtraInfo.setText(info);
 
-            // Nút Trả nợ
             if (listener != null && isActive) {
                 holder.btnSettle.setVisibility(View.VISIBLE);
-                holder.btnSettle.setText("TRẢ KỲ NÀY"); // Đổi text nút
+                holder.btnSettle.setText("TRẢ KỲ NÀY");
                 holder.btnSettle.setOnClickListener(v -> listener.onSettleClick(account));
             } else {
                 holder.btnSettle.setVisibility(View.GONE);
             }
 
         } else {
+            // Checking Account -> Không hiện nút hay thông tin thêm
             holder.tvExtraInfo.setVisibility(View.GONE);
             holder.btnSettle.setVisibility(View.GONE);
         }

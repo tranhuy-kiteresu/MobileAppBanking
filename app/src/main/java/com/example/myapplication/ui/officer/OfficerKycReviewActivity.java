@@ -20,19 +20,19 @@ import com.example.myapplication.model.User;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.FirebaseFirestore;
 
-import java.util.Date;
 import java.util.Random;
 
 public class OfficerKycReviewActivity extends AppCompatActivity {
 
     private ImageView imgIdCard, imgFace;
-    private TextView tvName, tvEmail, tvPhone, tvStatus;
+    // [MỚI] Thêm khai báo các TextView mới
+    private TextView tvName, tvEmail, tvPhone, tvStatus, tvIdentity, tvDob, tvGender;
     private Button btnApprove, btnReject;
-    private LinearLayout layoutActions; // Để ẩn nút nếu chỉ xem lịch sử
+    private LinearLayout layoutActions;
 
     private FirebaseFirestore db;
     private String uid;
-    private String requestId; // [MỚI] ID của Request để cập nhật trạng thái
+    private String requestId;
     private User currentUser;
     private boolean isHistoryMode = false;
 
@@ -43,10 +43,9 @@ public class OfficerKycReviewActivity extends AppCompatActivity {
 
         db = FirebaseFirestore.getInstance();
 
-        // Nhận dữ liệu từ Intent
         Intent intent = getIntent();
         uid = intent.getStringExtra("uid");
-        requestId = intent.getStringExtra("request_id"); // [MỚI] Nhận Request ID
+        requestId = intent.getStringExtra("request_id");
         isHistoryMode = intent.getBooleanExtra("is_history", false);
 
         initViews();
@@ -67,11 +66,15 @@ public class OfficerKycReviewActivity extends AppCompatActivity {
         tvPhone = findViewById(R.id.tvReviewPhone);
         tvStatus = findViewById(R.id.tvReviewStatus);
 
+        // [MỚI] Ánh xạ TextView
+        tvIdentity = findViewById(R.id.tvReviewIdentity);
+        tvDob = findViewById(R.id.tvReviewDob);
+        tvGender = findViewById(R.id.tvReviewGender);
+
         btnApprove = findViewById(R.id.btnApproveKyc);
         btnReject = findViewById(R.id.btnRejectKyc);
-        layoutActions = findViewById(R.id.layoutKycActions); // Nhớ đặt ID cho LinearLayout chứa 2 nút này trong XML
+        layoutActions = findViewById(R.id.layoutKycActions);
 
-        // Nếu xem lịch sử (đã duyệt rồi) thì ẩn 2 nút đi
         if (isHistoryMode) {
             layoutActions.setVisibility(View.GONE);
         }
@@ -98,13 +101,21 @@ public class OfficerKycReviewActivity extends AppCompatActivity {
         tvEmail.setText("Email: " + currentUser.getEmail());
         tvPhone.setText("SĐT: " + currentUser.getPhoneNumber());
 
+        // [MỚI] Hiển thị thông tin CCCD, Ngày sinh, Giới tính
+        String idInfo = currentUser.getIdentityNumber();
+        String dobInfo = currentUser.getDateOfBirth();
+        String genderInfo = currentUser.getGender();
+
+        tvIdentity.setText("CCCD: " + (idInfo != null ? idInfo : "Chưa cập nhật"));
+        tvDob.setText("Ngày sinh: " + (dobInfo != null ? dobInfo : "Chưa cập nhật"));
+        tvGender.setText("Giới tính: " + (genderInfo != null ? genderInfo : "Chưa cập nhật"));
+
         String statusDisplay = "Chờ duyệt";
         if ("verified".equals(currentUser.getKycStatus())) statusDisplay = "Đã xác thực";
         else if ("rejected".equals(currentUser.getKycStatus())) statusDisplay = "Đã từ chối";
 
         tvStatus.setText("Trạng thái: " + statusDisplay);
 
-        // Load ảnh bằng Glide
         if (currentUser.getIdCardUrl() != null && !currentUser.getIdCardUrl().isEmpty()) {
             Glide.with(this).load(currentUser.getIdCardUrl()).into(imgIdCard);
         }
@@ -112,6 +123,10 @@ public class OfficerKycReviewActivity extends AppCompatActivity {
             Glide.with(this).load(currentUser.getFaceUrl()).into(imgFace);
         }
     }
+
+    // ... (Các hàm showConfirmDialog, approveAccount, rejectAccount giữ nguyên không cần sửa) ...
+    // Vì khi khách hàng nhập liệu ở KycActivity, dữ liệu đã được lưu vào Firestore rồi.
+    // Hàm approveAccount chỉ cần đổi trạng thái thành "verified" là xong.
 
     private void showConfirmDialog(boolean isApprove) {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -121,7 +136,6 @@ public class OfficerKycReviewActivity extends AppCompatActivity {
             builder.setMessage("Bạn chắc chắn muốn duyệt tài khoản này và mở quyền truy cập?");
             builder.setPositiveButton("Duyệt", (dialog, which) -> approveAccount());
         } else {
-            // Nếu từ chối thì hiện ô nhập lý do
             final EditText input = new EditText(this);
             input.setHint("Nhập lý do từ chối...");
             builder.setView(input);
@@ -136,49 +150,36 @@ public class OfficerKycReviewActivity extends AppCompatActivity {
         builder.show();
     }
 
-    // --- LOGIC DUYỆT (QUAN TRỌNG) ---
     private void approveAccount() {
-        // 1. Tạo số tài khoản ngẫu nhiên
         String accountNumber = "10" + (10000000 + new Random().nextInt(90000000));
-
-        // 2. Tạo đối tượng Account (Mặc định tặng 0đ hoặc 50k tùy chính sách)
         Account newAccount = new Account(accountNumber, uid, "checking", 0);
 
-        // 3. Batch Write: Cập nhật User + Tạo Account + Cập nhật Request
         db.runBatch(batch -> {
-            // A. Cập nhật User
             batch.update(db.collection("users").document(uid),
                     "kycStatus", "verified",
                     "rejectionReason", null
             );
-
-            // B. Tạo Account thanh toán
             batch.set(db.collection("accounts").document(accountNumber), newAccount);
 
-            // C. [MỚI] Cập nhật bảng Request (nếu có requestId)
             if (requestId != null) {
                 batch.update(db.collection("requests").document(requestId),
                         "status", "approved",
                         "processedAt", Timestamp.now()
                 );
             }
-
         }).addOnSuccessListener(aVoid -> {
             Toast.makeText(this, "Đã duyệt và mở tài khoản thành công!", Toast.LENGTH_LONG).show();
             finish();
         }).addOnFailureListener(e -> Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
-    // --- LOGIC TỪ CHỐI (QUAN TRỌNG) ---
     private void rejectAccount(String reason) {
         db.runBatch(batch -> {
-            // A. Cập nhật User
             batch.update(db.collection("users").document(uid),
                     "kycStatus", "rejected",
                     "rejectionReason", reason
             );
 
-            // B. [MỚI] Cập nhật bảng Request (nếu có requestId)
             if (requestId != null) {
                 batch.update(db.collection("requests").document(requestId),
                         "status", "rejected",
@@ -186,7 +187,6 @@ public class OfficerKycReviewActivity extends AppCompatActivity {
                         "processedAt", Timestamp.now()
                 );
             }
-
         }).addOnSuccessListener(aVoid -> {
             Toast.makeText(this, "Đã từ chối hồ sơ.", Toast.LENGTH_SHORT).show();
             finish();

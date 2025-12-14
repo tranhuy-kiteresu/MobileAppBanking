@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -25,76 +25,115 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MyApplication"
         tools:targetApi="31">
-
+        <activity
+            android:name=".ui.customer.ServicePaymentActivity"
+            android:exported="false" />
         <activity
             android:name=".ui.auth.LoginActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity android:name=".ui.auth.RegisterActivity" android:exported="false" />
-        <activity android:name=".ui.auth.KycActivity" android:exported="false" />
-        <activity android:name=".ui.auth.ImageCaptureActivity" android:exported="false" />
-        <activity android:name=".ui.auth.FaceAuthActivity" android:exported="false" />
-        <activity android:name=".ui.auth.EditProfileActivity" android:exported="false" />
-
-        <activity android:name=".ui.customer.CustomerMainActivity" android:exported="false" />
-        <activity android:name=".ui.customer.TransferActivity" android:exported="false" />
-        <activity android:name=".ui.customer.HistoryActivity" android:exported="false" />
-        <activity android:name=".ui.customer.InvoiceActivity" android:exported="false" />
-        <activity android:name=".ui.customer.MapActivity" android:exported="false" />
-        <activity android:name=".ui.customer.ScanTransferActivity" android:exported="false" />
-        <activity android:name=".ui.customer.WithdrawActivity" android:exported="false" />
-        <activity android:name=".ui.customer.PaymentWebViewActivity" android:exported="false" />
-        <activity android:name=".ui.customer.DepositActivity" android:exported="false" android:label="Nạp tiền" />
-        <activity android:name=".ui.customer.OpenSavingsActivity" android:exported="false" />
-        <activity android:name=".ui.customer.SavingsActivity" android:exported="false" />
-
+        <activity
+            android:name=".ui.auth.RegisterActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.auth.KycActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.auth.ImageCaptureActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.auth.FaceAuthActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.auth.EditProfileActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.CustomerMainActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.TransferActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.HistoryActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.InvoiceActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.MapActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.ScanTransferActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.WithdrawActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.PaymentWebViewActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.DepositActivity"
+            android:exported="false"
+            android:label="Nạp tiền" />
+        <activity
+            android:name=".ui.customer.OpenSavingsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.customer.SavingsActivity"
+            android:exported="false" />
         <activity
             android:name=".ui.customer.LoanActivity"
+            android:exported="false"
             android:label="Khoản vay của tôi"
-            android:parentActivityName=".ui.customer.CustomerMainActivity"
-            android:exported="false" />
-
+            android:parentActivityName=".ui.customer.CustomerMainActivity" />
         <activity
             android:name=".ui.customer.LoanRegistrationActivity"
+            android:exported="false"
             android:label="Đăng ký khoản vay"
-            android:parentActivityName=".ui.customer.LoanActivity"
-            android:exported="false"/>
-
+            android:parentActivityName=".ui.customer.LoanActivity" />
         <activity
             android:name=".ui.customer.UserProfileActivity"
+            android:exported="false"
             android:label="Hồ sơ cá nhân"
-            android:parentActivityName=".ui.customer.CustomerMainActivity"
+            android:parentActivityName=".ui.customer.CustomerMainActivity" />
+        <activity
+            android:name=".ui.officer.OfficerMainActivity"
             android:exported="false" />
-
-        <activity android:name=".ui.officer.OfficerMainActivity" android:exported="false" />
-        <activity android:name=".ui.officer.OfficerCreateCustomerActivity" android:exported="false" />
-        <activity android:name=".ui.officer.OfficerCustomerListActivity" android:exported="false" />
-        <activity android:name=".ui.officer.OfficerCustomerDetailActivity" android:exported="false" />
-        <activity android:name=".ui.officer.OfficerManageRatesActivity" android:exported="false" />
-        <activity android:name=".ui.officer.OfficerKycReviewActivity" android:exported="false" />
-
+        <activity
+            android:name=".ui.officer.OfficerCreateCustomerActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.officer.OfficerCustomerListActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.officer.OfficerCustomerDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.officer.OfficerManageRatesActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.officer.OfficerKycReviewActivity"
+            android:exported="false" />
         <activity
             android:name=".ui.officer.OfficerKycListActivity"
+            android:exported="false"
             android:label="Quản lý yêu cầu"
-            android:parentActivityName=".ui.officer.OfficerMainActivity"
-            android:exported="false" />
-
+            android:parentActivityName=".ui.officer.OfficerMainActivity" />
         <activity
             android:name=".ui.officer.OfficerRequestDetailActivity"
+            android:exported="false"
             android:label="Chi tiết yêu cầu"
-            android:parentActivityName=".ui.officer.OfficerKycListActivity"
-            android:exported="false" />
-
+            android:parentActivityName=".ui.officer.OfficerKycListActivity" />
         <activity
             android:name=".ui.officer.AdminLogActivity"
+            android:exported="false"
             android:label="Nhật ký hệ thống"
-            android:parentActivityName=".ui.officer.OfficerMainActivity"
-            android:exported="false" />
+            android:parentActivityName=".ui.officer.OfficerMainActivity" />
 
         <meta-data
             android:name="com.google.android.geo.API_KEY"

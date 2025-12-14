@@ -2,111 +2,186 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
-    android:background="#FFFFFF">
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp"
-        android:gravity="center_horizontal">
+        android:padding="20dp"
+        android:background="#F5F5F5">
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="XÁC MINH DANH TÍNH"
+            android:text="Xác minh danh tính (eKYC)"
             android:textSize="24sp"
             android:textStyle="bold"
-            android:textColor="#0D47A1"
-            android:layout_marginTop="20dp"
-            android:layout_marginBottom="30dp"/>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Để đảm bảo an toàn, vui lòng cung cấp hình ảnh xác thực (eKYC)."
+            android:textColor="#1976D2"
             android:gravity="center"
-            android:textColor="#757575"
-            android:layout_marginBottom="30dp"/>
+            android:layout_marginBottom="20dp"/>
 
-        <androidx.cardview.widget.CardView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
-            android:elevation="4dp">
+            android:orientation="horizontal"
+            android:weightSum="2"
+            android:layout_marginBottom="20dp">
+
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:orientation="vertical"
-                android:padding="16dp"
-                android:gravity="center">
+                android:gravity="center"
+                android:layout_marginEnd="10dp">
+
                 <TextView
+                    android:text="Ảnh CCCD"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="1. Ảnh CCCD/CMND"
-                    android:textStyle="bold"/>
+                    android:textStyle="bold"
+                    android:layout_marginBottom="5dp"/>
 
                 <ImageView
                     android:id="@+id/imgIdCard"
-                    android:layout_width="200dp"
+                    android:layout_width="match_parent"
                     android:layout_height="120dp"
                     android:src="@android:drawable/ic_menu_camera"
-                    android:scaleType="centerInside"
-                    android:background="#F5F5F5"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="12dp"/>
+                    android:background="#E0E0E0"
+                    android:scaleType="centerCrop"/>
 
-                <Button
-                    android:id="@+id/btnPickId"
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <Button
+                        android:id="@+id/btnCaptureId"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Chụp ảnh"
+                        android:textSize="12sp"
+                        android:backgroundTint="#FF9800"/>
+
+                    <Button
+                        android:id="@+id/btnPickId"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Chọn ảnh"
+                        android:textSize="12sp"/>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:layout_marginStart="10dp">
+
+                <TextView
+                    android:text="Ảnh chân dung"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="CHỌN ẢNH TỪ MÁY"
-                    android:layout_marginTop="8dp"
-                    android:backgroundTint="#9E9E9E"/>
+                    android:textStyle="bold"
+                    android:layout_marginBottom="5dp"/>
+
+                <ImageView
+                    android:id="@+id/imgFace"
+                    android:layout_width="match_parent"
+                    android:layout_height="120dp"
+                    android:src="@android:drawable/ic_menu_camera"
+                    android:background="#E0E0E0"
+                    android:scaleType="centerCrop"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <Button
+                        android:id="@+id/btnCaptureFace"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Chụp ảnh"
+                        android:textSize="12sp"
+                        android:backgroundTint="#FF9800"/>
+
+                    <Button
+                        android:id="@+id/btnPickFace"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Chọn ảnh"
+                        android:textSize="12sp"/>
+                </LinearLayout>
             </LinearLayout>
-        </androidx.cardview.widget.CardView>
+        </LinearLayout>
 
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="30dp"
-            android:elevation="4dp">
+            android:layout_marginBottom="20dp">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp"
-                android:gravity="center">
+                android:padding="15dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Thông tin trên giấy tờ"
+                    android:textStyle="bold"
+                    android:textColor="#333"
+                    android:layout_marginBottom="10dp"/>
+
+                <EditText
+                    android:id="@+id/etKycIdNumber"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Số CCCD / CMND"
+                    android:inputType="number"
+                    android:background="#EEEEEE"
+                    android:padding="12dp"
+                    android:layout_marginBottom="10dp"/>
+
+                <EditText
+                    android:id="@+id/etKycDob"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Ngày sinh (dd/MM/yyyy)"
+                    android:inputType="date"
+                    android:background="#EEEEEE"
+                    android:padding="12dp"
+                    android:layout_marginBottom="10dp"/>
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="2. Ảnh Chân dung (Selfie)"
-                    android:textStyle="bold"/>
+                    android:text="Giới tính:"
+                    android:layout_marginBottom="5dp"/>
 
-                <ImageView
-                    android:id="@+id/imgFace"
-                    android:layout_width="120dp"
-                    android:layout_height="120dp"
-                    android:src="@android:drawable/ic_menu_camera"
-                    android:scaleType="centerInside"
-                    android:background="#F5F5F5"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="12dp"/>
+                <RadioGroup
+                    android:id="@+id/rgKycGender"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
 
-                <Button
-                    android:id="@+id/btnCaptureFace"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="CHỤP KHUÔN MẶT"
-                    android:backgroundTint="#2196F3"/>
-                <Button
-                    android:id="@+id/btnPickFace"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="CHỌN ẢNH TỪ MÁY"
-                    android:layout_marginTop="8dp"
-                    android:backgroundTint="#9E9E9E"/>
+                    <RadioButton
+                        android:id="@+id/rbMale"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Nam"
+                        android:layout_marginEnd="20dp"/>
+                    <RadioButton
+                        android:id="@+id/rbFemale"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Nữ"/>
+                </RadioGroup>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
@@ -114,8 +189,11 @@
             android:id="@+id/btnSubmitKyc"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="GỬI HỒ SƠ VÀ HOÀN TẤT"
-            android:padding="12dp"
-            android:backgroundTint="#4CAF50"
-            android:enabled="false"/> </LinearLayout>
+            android:text="GỬI HỒ SƠ DUYỆT"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:padding="15dp"
+            android:backgroundTint="#4CAF50"/>
+
+    </LinearLayout>
 </ScrollView>

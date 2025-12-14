@@ -104,4 +104,33 @@ public class SeedHelper {
                     .addOnFailureListener(e -> Log.e("Seed", "Lỗi thêm Chi nhánh: " + br.getName()));
         }
     }
+    public static void seedBillsToFirebase() {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        List<com.example.myapplication.model.Bill> bills = new ArrayList<>();
+
+        // 1. Hóa đơn Điện (Chưa thanh toán)
+        bills.add(new com.example.myapplication.model.Bill(
+                "EVN-112233", "Điện lực (EVN)", "EVN TP.HCM",
+                "Nguyễn Văn A", 450000, "unpaid"));
+
+        // 2. Hóa đơn Nước (Chưa thanh toán)
+        bills.add(new com.example.myapplication.model.Bill(
+                "WA-998877", "Nước sạch", "Sawaco",
+                "Trần Thị B", 120000, "unpaid"));
+
+        // 3. Hóa đơn Internet (Đã thanh toán - để test logic báo lỗi)
+        bills.add(new com.example.myapplication.model.Bill(
+                "NET-555666", "Internet / TV", "FPT Telecom",
+                "Lê Văn C", 220000, "paid"));
+
+        // 4. Vé máy bay
+        bills.add(new com.example.myapplication.model.Bill(
+                "VJ-FLY123", "Vé máy bay", "Vietjet Air",
+                "Phạm Văn D", 1500000, "unpaid"));
+
+        for (com.example.myapplication.model.Bill bill : bills) {
+            // Dùng billCode làm Document ID để dễ tìm kiếm
+            db.collection("bills").document(bill.getBillCode()).set(bill);
+        }
+    }
 }

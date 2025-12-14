@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F5F5">
+    android:background="#F5F5F5"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -20,89 +22,163 @@
             android:gravity="center"
             android:layout_marginBottom="20dp"/>
 
-        <androidx.cardview.widget.CardView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
-            android:elevation="4dp">
+            android:orientation="horizontal"
+            android:weightSum="2"
+            android:layout_marginBottom="15dp">
 
-            <LinearLayout
-                android:orientation="vertical"
-                android:padding="10dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+            <androidx.cardview.widget.CardView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
+                app:cardCornerRadius="8dp"
+                app:cardElevation="4dp">
 
-                <TextView
-                    android:text="Ảnh CCCD/CMND"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="10dp"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-
-                <ImageView
-                    android:id="@+id/imgIdCardReview"
+                <LinearLayout
+                    android:orientation="vertical"
+                    android:padding="8dp"
                     android:layout_width="match_parent"
-                    android:layout_height="200dp"
-                    android:scaleType="fitCenter"
-                    android:src="@android:drawable/ic_menu_gallery"
-                    android:background="#EEEEEE"/>
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
+                    android:layout_height="wrap_content">
 
-        <androidx.cardview.widget.CardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
-            android:elevation="4dp">
+                    <TextView
+                        android:text="CCCD/CMND"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="5dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"/>
 
-            <LinearLayout
-                android:orientation="vertical"
-                android:padding="10dp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                    <ImageView
+                        android:id="@+id/imgIdCardReview"
+                        android:layout_width="match_parent"
+                        android:layout_height="120dp"
+                        android:scaleType="centerCrop"
+                        android:src="@android:drawable/ic_menu_gallery"
+                        android:background="#EEEEEE"/>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
 
-                <TextView
-                    android:text="Ảnh khuôn mặt (Selfie)"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="10dp"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+            <androidx.cardview.widget.CardView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                app:cardCornerRadius="8dp"
+                app:cardElevation="4dp">
 
-                <ImageView
-                    android:id="@+id/imgFaceReview"
+                <LinearLayout
+                    android:orientation="vertical"
+                    android:padding="8dp"
                     android:layout_width="match_parent"
-                    android:layout_height="200dp"
-                    android:scaleType="fitCenter"
-                    android:src="@android:drawable/ic_menu_gallery"
-                    android:background="#EEEEEE"/>
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:text="Ảnh Chân dung"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="5dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"/>
+
+                    <ImageView
+                        android:id="@+id/imgFaceReview"
+                        android:layout_width="match_parent"
+                        android:layout_height="120dp"
+                        android:scaleType="centerCrop"
+                        android:src="@android:drawable/ic_menu_gallery"
+                        android:background="#EEEEEE"/>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/tvReviewName"
-            android:text="Tên người dùng"
-            android:textSize="20sp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Thông tin khách hàng khai báo"
             android:textStyle="bold"
             android:layout_marginBottom="5dp"
-            android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            android:textColor="#555"/>
 
-        <TextView
-            android:id="@+id/tvReviewEmail"
-            android:text="Email: example@gmail.com"
-            android:layout_marginBottom="5dp"
-            android:layout_width="match_parent" android:layout_height="wrap_content"/>
-
-        <TextView
-            android:id="@+id/tvReviewPhone"
-            android:text="SĐT: 0909..."
-            android:layout_marginBottom="5dp"
-            android:layout_width="match_parent" android:layout_height="wrap_content"/>
-
-        <TextView
-            android:id="@+id/tvReviewStatus"
-            android:text="Trạng thái: Chờ duyệt"
-            android:textStyle="italic"
-            android:textColor="#F57C00"
+        <androidx.cardview.widget.CardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginBottom="20dp"
-            android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            app:cardCornerRadius="8dp"
+            app:cardElevation="2dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="15dp">
+
+                <TextView
+                    android:id="@+id/tvReviewName"
+                    android:text="Tên khách hàng"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="#000"
+                    android:layout_marginBottom="5dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"/>
+
+                <TextView
+                    android:id="@+id/tvReviewEmail"
+                    android:text="Email: ---"
+                    android:layout_marginBottom="3dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"/>
+
+                <TextView
+                    android:id="@+id/tvReviewPhone"
+                    android:text="SĐT: ---"
+                    android:layout_marginBottom="10dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"/>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#EEE"
+                    android:layout_marginBottom="10dp"/>
+
+                <TextView
+                    android:id="@+id/tvReviewIdentity"
+                    android:text="CCCD: ---"
+                    android:textStyle="bold"
+                    android:textColor="#333"
+                    android:layout_marginBottom="5dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"/>
+
+                <TextView
+                    android:id="@+id/tvReviewDob"
+                    android:text="Ngày sinh: ---"
+                    android:layout_marginBottom="5dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"/>
+
+                <TextView
+                    android:id="@+id/tvReviewGender"
+                    android:text="Giới tính: ---"
+                    android:layout_marginBottom="15dp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"/>
+
+                <TextView
+                    android:id="@+id/tvReviewStatus"
+                    android:text="Trạng thái: Chờ duyệt"
+                    android:textStyle="italic"
+                    android:textColor="#F57C00"
+                    android:gravity="end"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"/>
+
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
 
         <LinearLayout
             android:id="@+id/layoutKycActions"
@@ -115,19 +191,23 @@
                 android:id="@+id/btnRejectKyc"
                 android:text="TỪ CHỐI"
                 android:backgroundTint="#D32F2F"
+                android:textColor="#FFF"
+                android:textStyle="bold"
                 android:layout_weight="1"
-                android:layout_marginEnd="10dp"
+                android:layout_marginEnd="8dp"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"/>
+                android:layout_height="55dp"/>
 
             <Button
                 android:id="@+id/btnApproveKyc"
-                android:text="CHẤP NHẬN"
+                android:text="DUYỆT HỒ SƠ"
                 android:backgroundTint="#2E7D32"
+                android:textColor="#FFF"
+                android:textStyle="bold"
                 android:layout_weight="1"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="8dp"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"/>
+                android:layout_height="55dp"/>
         </LinearLayout>
 
     </LinearLayout>

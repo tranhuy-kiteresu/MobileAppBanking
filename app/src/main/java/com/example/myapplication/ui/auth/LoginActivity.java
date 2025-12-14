@@ -36,6 +36,8 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
         SeedHelper.seedAtmsToFirebase();
+        SeedHelper.seedBranchesToFirebase();
+        SeedHelper.seedBillsToFirebase();
         mAuth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
 
