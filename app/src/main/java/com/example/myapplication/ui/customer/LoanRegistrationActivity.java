@@ -1,5 +1,6 @@
 package com.example.myapplication.ui.customer;
 
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -14,15 +15,14 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.myapplication.R;
 import com.example.myapplication.model.Account;
-import com.example.myapplication.model.Transaction;
+import com.example.myapplication.model.Request; // Import Model Request mới
 import com.example.myapplication.utils.MoneyUtils;
-import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 
-import java.util.Calendar;
-import java.util.Date;
-import java.util.Random;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 public class LoanRegistrationActivity extends AppCompatActivity {
 
@@ -143,6 +143,7 @@ public class LoanRegistrationActivity extends AppCompatActivity {
         }
     }
 
+    // --- [LOGIC MỚI] GỬI YÊU CẦU XÉT DUYỆT (THAY VÌ GIẢI NGÂN NGAY) ---
     private void handleLoanRegistration() {
         if (checkingAccount == null) return;
 
@@ -167,71 +168,54 @@ public class LoanRegistrationActivity extends AppCompatActivity {
             return;
         }
 
-        btnConfirm.setEnabled(false);
-
-        // 1. Tạo Account Vay (Mortgage)
-        Timestamp now = new Timestamp(new Date());
-        Calendar calendar = Calendar.getInstance();
-        calendar.add(Calendar.MONTH, selectedTerm);
-        Timestamp maturityDate = new Timestamp(calendar.getTime());
-
-        String loanAccountNumber = "30" + (10000000 + new Random().nextInt(90000000));
+        // Lấy thông tin trả nợ từ giao diện
         String scheduleType = rbPayMonthly.isChecked() ? "monthly_payment" : "bi_weekly_payment";
-
-        // Lấy số tiền phải trả (parse từ textview cho chuẩn)
+        // Lấy số tiền trả định kỳ (đã tính toán ở trên)
         String paymentText = tvPaymentAmount.getText().toString().replaceAll("[^\\d]", "");
         double periodicPayment = Double.parseDouble(paymentText);
 
-        Account loanAccount = new Account(
-                loanAccountNumber,
+        btnConfirm.setEnabled(false);
+        btnConfirm.setText("Đang gửi hồ sơ...");
+
+        // 1. Đóng gói dữ liệu vay vào Map (Payload)
+        Map<String, Object> loanDetails = new HashMap<>();
+        loanDetails.put("amount", loanAmount);
+        loanDetails.put("term", selectedTerm);
+        loanDetails.put("interestRate", yearlyInterestRate);
+        loanDetails.put("periodicPayment", periodicPayment);
+        loanDetails.put("scheduleType", scheduleType);
+        loanDetails.put("disbursementAccount", checkingAccount.getAccountNumber()); // Tài khoản nhận tiền
+
+        // 2. Tạo đối tượng Request
+        String requestId = UUID.randomUUID().toString();
+        // Tạm thời lấy ID làm tên hiển thị cho nhân viên (có thể cải tiến lấy tên thật sau)
+        String userName = "Khách hàng (UID: " + uid.substring(0, 5) + "...)";
+
+        Request request = new Request(
+                requestId,
                 uid,
-                "mortgage",         // Loại tài khoản: Vay thế chấp
-                loanAmount,         // Số dư: Là số nợ
-                yearlyInterestRate,
-                periodicPayment,    // Số tiền trả mỗi kỳ
-                selectedTerm,
-                maturityDate,
-                scheduleType,       // Kiểu trả (Tháng hay 2 tuần)
-                now
+                userName,
+                "LOAN_CREATE", // Loại yêu cầu: Đăng ký vay
+                loanDetails    // Đính kèm cục dữ liệu vay
         );
 
-        // 2. Tạo Giao dịch Giải ngân
-        String transId = String.valueOf(System.currentTimeMillis());
-
-        Transaction transaction = new Transaction(
-                transId,
-                "BANK_LOAN",                        // Nguồn: Ngân hàng
-                checkingAccount.getAccountNumber(), // Đích: Tài khoản mình
-                loanAmount,
-                "Giải ngân khoản vay " + (rbPayMonthly.isChecked() ? "tháng" : "2 tuần"),
-                now,
-                "loan_disbursement"
-        );
-
-        // Cấu hình để hiện Màu Xanh trong lịch sử
-        transaction.setSenderId("SYSTEM_BANK");
-        transaction.setReceiverId(uid);
-        transaction.setReceiverName("Tài khoản chính");
-        transaction.setBankName("NOVA BANK");
-
-        // 3. Lưu xuống DB
-        db.runBatch(batch -> {
-            // A. Cộng tiền vào TK Chính
-            double newBalance = checkingAccount.getBalance() + loanAmount;
-            batch.update(db.collection("accounts").document(checkingAccount.getAccountNumber()), "balance", newBalance);
-
-            // B. Tạo sổ vay
-            batch.set(db.collection("accounts").document(loanAccountNumber), loanAccount);
-
-            // C. Lưu lịch sử
-            batch.set(db.collection("transactions").document(transId), transaction);
-
-        }).addOnSuccessListener(aVoid -> {
-            Toast.makeText(this, "Giải ngân thành công!", Toast.LENGTH_LONG).show();
-            finish();
-        }).addOnFailureListener(e -> {
-            btnConfirm.setEnabled(true);
-            Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-        });
+        // 3. Gửi lên Firestore (Collection "requests")
+        db.collection("requests").document(requestId).set(request)
+                .addOnSuccessListener(aVoid -> {
+                    // Hiển thị thông báo thành công & hướng dẫn
+                    new AlertDialog.Builder(this)
+                            .setTitle("Đã gửi hồ sơ vay")
+                            .setMessage("Yêu cầu vay vốn của bạn đã được gửi lên hệ thống.\n\n" +
+                                    "Nhân viên ngân hàng sẽ xét duyệt hồ sơ dựa trên thu nhập và lịch sử tín dụng của bạn.\n\n" +
+                                    "Vui lòng chờ thông báo kết quả.")
+                            .setPositiveButton("Đã hiểu", (dialog, which) -> finish()) // Đóng màn hình khi bấm OK
+                            .setCancelable(false)
+                            .show();
+                })
+                .addOnFailureListener(e -> {
+                    btnConfirm.setEnabled(true);
+                    btnConfirm.setText("XÁC NHẬN ĐĂNG KÝ");
+                    Toast.makeText(this, "Lỗi gửi hồ sơ: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                });
     }
 }

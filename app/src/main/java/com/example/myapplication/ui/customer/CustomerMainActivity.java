@@ -38,7 +38,7 @@ public class CustomerMainActivity extends AppCompatActivity {
     // Khai báo các View
     private TextView tvWelcome;
     private RecyclerView rvAccounts;
-    private Button btnLoan, btnLogout, btnOpenTransfer, btnHistory, btnDeposit, btnWithdraw, btnMyQr, btnScanQrMain;
+    private Button btnLoan, btnLogout, btnOpenTransfer, btnHistory, btnDeposit, btnWithdraw, btnMyQr, btnScanQrMain, btnProfile;
 
     // --- [THÊM MỚI] Khai báo nút Tiết kiệm ---
     private Button btnSavings;
@@ -105,6 +105,7 @@ public class CustomerMainActivity extends AppCompatActivity {
         btnDeposit = findViewById(R.id.btnDeposit);
         btnWithdraw = findViewById(R.id.btnWithdraw);
         btnLoan = findViewById(R.id.btnLoan);
+        btnProfile = findViewById(R.id.btnProfile);
 
         // --- [THÊM MỚI] Ánh xạ nút Tiết kiệm ---
         btnSavings = findViewById(R.id.btnSavings);
@@ -161,6 +162,11 @@ public class CustomerMainActivity extends AppCompatActivity {
         if (btnWithdraw != null) {
             btnWithdraw.setOnClickListener(v -> startActivity(new Intent(this, WithdrawActivity.class)));
         }
+
+        btnProfile.setOnClickListener(v -> {
+            Intent intent = new Intent(CustomerMainActivity.this, UserProfileActivity.class);
+            startActivity(intent);
+        });
 
         // -> Nút Lịch sử
         btnHistory.setOnClickListener(v -> startActivity(new Intent(this, HistoryActivity.class)));

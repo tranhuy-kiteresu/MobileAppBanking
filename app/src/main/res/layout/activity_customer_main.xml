@@ -118,6 +118,20 @@
                 android:padding="12dp"
                 android:layout_marginBottom="12dp"/>
 
+            <Button
+                android:id="@+id/btnProfile"
+
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="HỒ SƠ CÁ NHÂN"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:backgroundTint="#3F51B5"
+                android:drawableStart="@android:drawable/ic_menu_gallery"
+                android:drawableTint="#FFFFFF"
+                android:padding="12dp"
+                android:layout_marginBottom="12dp"/>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -145,6 +159,8 @@
                     android:textStyle="bold"
                     android:backgroundTint="#E91E63"
                     android:layout_marginStart="5dp"/>
+
+
             </LinearLayout>
 
             <Button

@@ -10,15 +10,23 @@ public class User {
     private String role;
     private Timestamp createdAt;
 
-    // eKYC
+    // --- eKYC ---
     private String idCardUrl;
     private String faceUrl;
-    private String kycStatus;
+    private String kycStatus; // "pending", "verified", "rejected"
+    private String rejectionReason;
 
-    // --- QUAN TRỌNG: THÊM TRƯỜNG PIN ---
+    // --- Bảo mật ---
     private String pin;
 
-    private String rejectionReason;
+    // --- [MỚI] THÔNG TIN CÁ NHÂN CHI TIẾT ---
+    private String gender;           // "Nam", "Nữ", "Khác"
+    private String identityNumber;   // CCCD/CMND
+    private String dateOfBirth;      // dd/MM/yyyy
+    private String permanentAddress; // Hộ khẩu thường trú
+    private String currentAddress;   // Chỗ ở hiện tại
+    private String jobTitle;         // Nghề nghiệp
+    private double monthlyIncome;    // Thu nhập hàng tháng
 
     public User() { }
 
@@ -30,8 +38,17 @@ public class User {
         this.role = role;
         this.createdAt = createdAt;
         this.kycStatus = "pending";
-        this.pin = null; // Mới tạo chưa có PIN
+        this.pin = null;
         this.rejectionReason = null;
+
+        // Khởi tạo mặc định
+        this.gender = "";
+        this.identityNumber = "";
+        this.dateOfBirth = "";
+        this.permanentAddress = "";
+        this.currentAddress = "";
+        this.jobTitle = "";
+        this.monthlyIncome = 0;
     }
 
     // --- Getter & Setter ---
@@ -62,11 +79,31 @@ public class User {
     public String getKycStatus() { return kycStatus; }
     public void setKycStatus(String kycStatus) { this.kycStatus = kycStatus; }
 
-    // Getter Setter cho PIN
     public String getPin() { return pin; }
     public void setPin(String pin) { this.pin = pin; }
 
     public String getRejectionReason() { return rejectionReason; }
-
     public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
+
+    // --- Getter & Setter cho Thông tin cá nhân ---
+    public String getGender() { return gender; }
+    public void setGender(String gender) { this.gender = gender; }
+
+    public String getIdentityNumber() { return identityNumber; }
+    public void setIdentityNumber(String identityNumber) { this.identityNumber = identityNumber; }
+
+    public String getDateOfBirth() { return dateOfBirth; }
+    public void setDateOfBirth(String dateOfBirth) { this.dateOfBirth = dateOfBirth; }
+
+    public String getPermanentAddress() { return permanentAddress; }
+    public void setPermanentAddress(String permanentAddress) { this.permanentAddress = permanentAddress; }
+
+    public String getCurrentAddress() { return currentAddress; }
+    public void setCurrentAddress(String currentAddress) { this.currentAddress = currentAddress; }
+
+    public String getJobTitle() { return jobTitle; }
+    public void setJobTitle(String jobTitle) { this.jobTitle = jobTitle; }
+
+    public double getMonthlyIncome() { return monthlyIncome; }
+    public void setMonthlyIncome(double monthlyIncome) { this.monthlyIncome = monthlyIncome; }
 }

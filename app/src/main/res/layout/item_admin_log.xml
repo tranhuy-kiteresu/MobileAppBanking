@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="12dp"
+    android:layout_marginVertical="6dp"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:cardCornerRadius="8dp"
+    app:cardElevation="2dp"
+    app:cardBackgroundColor="#FFFFFF">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvLogAction"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="UPDATE_PROFILE"
+                android:textStyle="bold"
+                android:textColor="#1976D2"/>
+
+            <TextView
+                android:id="@+id/tvLogTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="12/12/2025 10:00"
+                android:textSize="12sp"
+                android:textStyle="italic"
+                android:textColor="#757575"/>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvLogOfficer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Officer: ..."
+            android:textSize="12sp"
+            android:textColor="#616161"
+            android:layout_marginTop="4dp"/>
+
+        <TextView
+            android:id="@+id/tvLogReason"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Lý do: ..."
+            android:textStyle="bold"
+            android:textColor="#D32F2F"
+            android:layout_marginTop="6dp"/>
+
+        <TextView
+            android:id="@+id/tvLogDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Chi tiết..."
+            android:background="#F5F5F5"
+            android:padding="8dp"
+            android:textSize="13sp"
+            android:fontFamily="monospace"
+            android:layout_marginTop="6dp"/>
+    </LinearLayout>
+</androidx.cardview.widget.CardView>

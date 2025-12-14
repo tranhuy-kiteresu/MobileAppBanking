@@ -1,29 +1,40 @@
 package com.example.myapplication.ui.officer;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+
 import com.bumptech.glide.Glide;
 import com.example.myapplication.R;
+import com.example.myapplication.model.Account;
 import com.example.myapplication.model.User;
-import com.example.myapplication.utils.PhoneUtils;
+import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.FirebaseFirestore;
-import java.util.HashMap;
-import java.util.Map;
+
+import java.util.Date;
+import java.util.Random;
 
 public class OfficerKycReviewActivity extends AppCompatActivity {
 
-    private TextView tvName, tvPhone, tvEmail;
     private ImageView imgIdCard, imgFace;
+    private TextView tvName, tvEmail, tvPhone, tvStatus;
     private Button btnApprove, btnReject;
+    private LinearLayout layoutActions; // Để ẩn nút nếu chỉ xem lịch sử
+
     private FirebaseFirestore db;
-    private String userUid;
+    private String uid;
+    private String requestId; // [MỚI] ID của Request để cập nhật trạng thái
+    private User currentUser;
+    private boolean isHistoryMode = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,74 +42,154 @@ public class OfficerKycReviewActivity extends AppCompatActivity {
         setContentView(R.layout.activity_officer_kyc_review);
 
         db = FirebaseFirestore.getInstance();
-        userUid = getIntent().getStringExtra("uid");
-        boolean isHistory = getIntent().getBooleanExtra("is_history", false);
 
-        if (userUid == null) { finish(); return; }
+        // Nhận dữ liệu từ Intent
+        Intent intent = getIntent();
+        uid = intent.getStringExtra("uid");
+        requestId = intent.getStringExtra("request_id"); // [MỚI] Nhận Request ID
+        isHistoryMode = intent.getBooleanExtra("is_history", false);
 
-        tvName = findViewById(R.id.tvName);
-        tvPhone = findViewById(R.id.tvPhone);
-        tvEmail = findViewById(R.id.tvEmail);
-        imgIdCard = findViewById(R.id.imgIdCard);
-        imgFace = findViewById(R.id.imgFace);
-        btnApprove = findViewById(R.id.btnApprove);
-        btnReject = findViewById(R.id.btnReject);
+        initViews();
 
-        if (isHistory) {
-            btnApprove.setVisibility(View.GONE);
-            btnReject.setVisibility(View.GONE);
+        if (uid != null) {
+            loadUserData();
+        } else {
+            Toast.makeText(this, "Lỗi: Không tìm thấy ID người dùng", Toast.LENGTH_SHORT).show();
+            finish();
+        }
+    }
+
+    private void initViews() {
+        imgIdCard = findViewById(R.id.imgIdCardReview);
+        imgFace = findViewById(R.id.imgFaceReview);
+        tvName = findViewById(R.id.tvReviewName);
+        tvEmail = findViewById(R.id.tvReviewEmail);
+        tvPhone = findViewById(R.id.tvReviewPhone);
+        tvStatus = findViewById(R.id.tvReviewStatus);
+
+        btnApprove = findViewById(R.id.btnApproveKyc);
+        btnReject = findViewById(R.id.btnRejectKyc);
+        layoutActions = findViewById(R.id.layoutKycActions); // Nhớ đặt ID cho LinearLayout chứa 2 nút này trong XML
+
+        // Nếu xem lịch sử (đã duyệt rồi) thì ẩn 2 nút đi
+        if (isHistoryMode) {
+            layoutActions.setVisibility(View.GONE);
         }
 
-        loadUserInfo();
-
-        btnApprove.setOnClickListener(v -> updateKycStatus("verified", null));
-        btnReject.setOnClickListener(v -> showRejectDialog());
+        btnApprove.setOnClickListener(v -> showConfirmDialog(true));
+        btnReject.setOnClickListener(v -> showConfirmDialog(false));
     }
 
-    private void loadUserInfo() {
-        db.collection("users").document(userUid).get()
-                .addOnSuccessListener(snapshot -> {
-                    User user = snapshot.toObject(User.class);
-                    if (user != null) {
-                        tvName.setText("Tên: " + user.getFullName());
-                        tvPhone.setText("SĐT: " + PhoneUtils.formatToDisplay(user.getPhoneNumber()));
-                        tvEmail.setText("Email: " + user.getEmail());
-
-                        if (user.getIdCardUrl() != null) Glide.with(this).load(user.getIdCardUrl()).into(imgIdCard);
-                        if (user.getFaceUrl() != null) Glide.with(this).load(user.getFaceUrl()).into(imgFace);
+    private void loadUserData() {
+        db.collection("users").document(uid).get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists()) {
+                        currentUser = documentSnapshot.toObject(User.class);
+                        if (currentUser != null) {
+                            displayData();
+                        }
                     }
-                });
+                })
+                .addOnFailureListener(e -> Toast.makeText(this, "Lỗi tải dữ liệu: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
-    private void showRejectDialog() {
-        final EditText input = new EditText(this);
-        input.setHint("Nhập lý do từ chối...");
+    private void displayData() {
+        tvName.setText(currentUser.getFullName());
+        tvEmail.setText("Email: " + currentUser.getEmail());
+        tvPhone.setText("SĐT: " + currentUser.getPhoneNumber());
 
-        new AlertDialog.Builder(this)
-                .setTitle("Từ chối hồ sơ")
-                .setView(input)
-                .setPositiveButton("Xác nhận", (dialog, which) -> {
-                    String reason = input.getText().toString().trim();
-                    if (reason.isEmpty()) reason = "Hồ sơ không đạt yêu cầu.";
-                    updateKycStatus("rejected", reason);
-                })
-                .setNegativeButton("Hủy", null)
-                .show();
+        String statusDisplay = "Chờ duyệt";
+        if ("verified".equals(currentUser.getKycStatus())) statusDisplay = "Đã xác thực";
+        else if ("rejected".equals(currentUser.getKycStatus())) statusDisplay = "Đã từ chối";
+
+        tvStatus.setText("Trạng thái: " + statusDisplay);
+
+        // Load ảnh bằng Glide
+        if (currentUser.getIdCardUrl() != null && !currentUser.getIdCardUrl().isEmpty()) {
+            Glide.with(this).load(currentUser.getIdCardUrl()).into(imgIdCard);
+        }
+        if (currentUser.getFaceUrl() != null && !currentUser.getFaceUrl().isEmpty()) {
+            Glide.with(this).load(currentUser.getFaceUrl()).into(imgFace);
+        }
     }
 
-    private void updateKycStatus(String status, String reason) {
-        btnApprove.setEnabled(false);
-        btnReject.setEnabled(false);
+    private void showConfirmDialog(boolean isApprove) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(isApprove ? "Xác nhận duyệt" : "Xác nhận từ chối");
 
-        Map<String, Object> updates = new HashMap<>();
-        updates.put("kycStatus", status);
-        if (reason != null) updates.put("rejectionReason", reason);
+        if (isApprove) {
+            builder.setMessage("Bạn chắc chắn muốn duyệt tài khoản này và mở quyền truy cập?");
+            builder.setPositiveButton("Duyệt", (dialog, which) -> approveAccount());
+        } else {
+            // Nếu từ chối thì hiện ô nhập lý do
+            final EditText input = new EditText(this);
+            input.setHint("Nhập lý do từ chối...");
+            builder.setView(input);
+            builder.setPositiveButton("Từ chối", (dialog, which) -> {
+                String reason = input.getText().toString().trim();
+                if (reason.isEmpty()) reason = "Hồ sơ không đạt yêu cầu";
+                rejectAccount(reason);
+            });
+        }
 
-        db.collection("users").document(userUid).update(updates)
-                .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(this, "Đã xử lý thành công!", Toast.LENGTH_SHORT).show();
-                    finish();
-                })
-                .addOnFailureListener(e -> Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+        builder.setNegativeButton("Hủy", (dialog, which) -> dialog.cancel());
+        builder.show();
+    }
+
+    // --- LOGIC DUYỆT (QUAN TRỌNG) ---
+    private void approveAccount() {
+        // 1. Tạo số tài khoản ngẫu nhiên
+        String accountNumber = "10" + (10000000 + new Random().nextInt(90000000));
+
+        // 2. Tạo đối tượng Account (Mặc định tặng 0đ hoặc 50k tùy chính sách)
+        Account newAccount = new Account(accountNumber, uid, "checking", 0);
+
+        // 3. Batch Write: Cập nhật User + Tạo Account + Cập nhật Request
+        db.runBatch(batch -> {
+            // A. Cập nhật User
+            batch.update(db.collection("users").document(uid),
+                    "kycStatus", "verified",
+                    "rejectionReason", null
+            );
+
+            // B. Tạo Account thanh toán
+            batch.set(db.collection("accounts").document(accountNumber), newAccount);
+
+            // C. [MỚI] Cập nhật bảng Request (nếu có requestId)
+            if (requestId != null) {
+                batch.update(db.collection("requests").document(requestId),
+                        "status", "approved",
+                        "processedAt", Timestamp.now()
+                );
+            }
+
+        }).addOnSuccessListener(aVoid -> {
+            Toast.makeText(this, "Đã duyệt và mở tài khoản thành công!", Toast.LENGTH_LONG).show();
+            finish();
+        }).addOnFailureListener(e -> Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+    }
+
+    // --- LOGIC TỪ CHỐI (QUAN TRỌNG) ---
+    private void rejectAccount(String reason) {
+        db.runBatch(batch -> {
+            // A. Cập nhật User
+            batch.update(db.collection("users").document(uid),
+                    "kycStatus", "rejected",
+                    "rejectionReason", reason
+            );
+
+            // B. [MỚI] Cập nhật bảng Request (nếu có requestId)
+            if (requestId != null) {
+                batch.update(db.collection("requests").document(requestId),
+                        "status", "rejected",
+                        "officerNote", reason,
+                        "processedAt", Timestamp.now()
+                );
+            }
+
+        }).addOnSuccessListener(aVoid -> {
+            Toast.makeText(this, "Đã từ chối hồ sơ.", Toast.LENGTH_SHORT).show();
+            finish();
+        }).addOnFailureListener(e -> Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 }

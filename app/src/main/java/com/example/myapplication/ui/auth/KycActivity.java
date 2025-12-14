@@ -23,14 +23,19 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.example.myapplication.R;
-// import com.example.myapplication.ui.customer.CustomerMainActivity; // <-- BỎ: Không vào màn hình chính nữa
+// Import Model Request để tạo yêu cầu đồng bộ
+import com.example.myapplication.model.Request;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 public class KycActivity extends AppCompatActivity {
 
@@ -42,11 +47,11 @@ public class KycActivity extends AppCompatActivity {
 
     private FirebaseStorage storage;
     private FirebaseFirestore db;
+    private FirebaseAuth mAuth;
     private String uid;
+    private String userName = "Khách hàng mới"; // Để lưu tên người gửi
 
-    // --- GIỮ NGUYÊN CÁC LAUNCHER CỦA BẠN VÀ ĐỒNG ĐỘI ---
-
-    // 1. LAUNCHER CHỌN ẢNH TỪ GALLERY
+    // --- CÁC LAUNCHER CHỤP ẢNH/CHỌN ẢNH (GIỮ NGUYÊN 100% CỦA BẠN) ---
     private final ActivityResultLauncher<Intent> pickIdLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
@@ -77,16 +82,13 @@ public class KycActivity extends AppCompatActivity {
                 }
             });
 
-    // 2. LAUNCHER CHỤP ẢNH (CAMERA X - Của bạn bạn viết)
     private final ActivityResultLauncher<Intent> captureFaceLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                     String path = result.getData().getStringExtra("IMAGE_PATH");
                     if (path != null) {
                         try {
-                            // Gọi hàm xoay ảnh thông minh (Logic của bạn)
                             bitmapFace = rotateImageIfRequired(path);
-
                             imgFace.setImageBitmap(bitmapFace);
                             hasFace = true;
                             checkEnableButton();
@@ -102,13 +104,22 @@ public class KycActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_kyc);
 
+        mAuth = FirebaseAuth.getInstance();
         storage = FirebaseStorage.getInstance();
         db = FirebaseFirestore.getInstance();
-        if (FirebaseAuth.getInstance().getCurrentUser() != null) {
-            uid = FirebaseAuth.getInstance().getCurrentUser().getUid();
+
+        FirebaseUser currentUser = mAuth.getCurrentUser();
+        if (currentUser != null) {
+            uid = currentUser.getUid();
+            // Lấy tên để hiển thị trong Request (nếu có thể load từ db thì tốt hơn, nhưng tạm thời lấy từ auth hoặc mặc định)
+            if (currentUser.getDisplayName() != null && !currentUser.getDisplayName().isEmpty()) {
+                userName = currentUser.getDisplayName();
+            } else {
+                // Thử load tên từ Firestore nếu cần thiết, nhưng ở đây ta dùng tạm logic đơn giản
+                // để tránh callback hell. User mới đăng ký nên tên chưa chắc đã cache kịp.
+            }
         }
 
-        // Ánh xạ View
         imgIdCard = findViewById(R.id.imgIdCard);
         imgFace = findViewById(R.id.imgFace);
 
@@ -119,7 +130,6 @@ public class KycActivity extends AppCompatActivity {
 
         btnSubmitKyc.setEnabled(false);
 
-        // Sự kiện Click (Giữ nguyên logic permission)
         btnPickId.setOnClickListener(v -> {
             if (checkStoragePermission()) openGallery(pickIdLauncher);
         });
@@ -130,7 +140,6 @@ public class KycActivity extends AppCompatActivity {
 
         btnCaptureFace.setOnClickListener(v -> {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                // Gọi Activity chụp ảnh của bạn bạn viết
                 Intent intent = new Intent(this, ImageCaptureActivity.class);
                 intent.putExtra("USE_FRONT_CAMERA", true);
                 captureFaceLauncher.launch(intent);
@@ -142,8 +151,7 @@ public class KycActivity extends AppCompatActivity {
         btnSubmitKyc.setOnClickListener(v -> startUploadProcess());
     }
 
-    // --- CÁC HÀM HỖ TRỢ (GIỮ NGUYÊN) ---
-
+    // --- CÁC HÀM HỖ TRỢ XỬ LÝ ẢNH (GIỮ NGUYÊN) ---
     private void openGallery(ActivityResultLauncher<Intent> launcher) {
         Intent intent = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
         intent.setType("image/*");
@@ -159,7 +167,6 @@ public class KycActivity extends AppCompatActivity {
         }
     }
 
-    // --- HÀM FIX LỖI XOAY ẢNH (GIỮ NGUYÊN) ---
     private Bitmap rotateImageIfRequired(String imagePath) throws IOException {
         Bitmap bitmap = BitmapFactory.decodeFile(imagePath);
         ExifInterface exif = new ExifInterface(imagePath);
@@ -202,12 +209,10 @@ public class KycActivity extends AppCompatActivity {
     }
 
     private void checkEnableButton() {
-        if (hasIdCard && hasFace) {
-            btnSubmitKyc.setEnabled(true);
-        }
+        if (hasIdCard && hasFace) btnSubmitKyc.setEnabled(true);
     }
 
-    // --- UPLOAD FIREBASE ---
+    // --- UPLOAD FIREBASE & TẠO REQUEST ---
 
     private void startUploadProcess() {
         Toast.makeText(this, "Đang tải hồ sơ...", Toast.LENGTH_SHORT).show();
@@ -218,8 +223,8 @@ public class KycActivity extends AppCompatActivity {
 
             String pathFace = "kyc/" + uid + "/face.jpg";
             uploadImageToStorage(bitmapFace, pathFace, urlFace -> {
-                // Có đủ 2 ảnh rồi -> Gọi hàm cập nhật
-                updateUserProfile(urlIdCard, urlFace);
+                // Khi đã có 2 URL ảnh -> Gọi hàm tạo Request
+                submitKycRequest(urlIdCard, urlFace);
             });
         });
     }
@@ -233,36 +238,56 @@ public class KycActivity extends AppCompatActivity {
         ref.putBytes(data)
                 .addOnSuccessListener(taskSnapshot -> ref.getDownloadUrl().addOnSuccessListener(uri -> callback.onSuccess(uri.toString())))
                 .addOnFailureListener(e -> {
-                    Toast.makeText(this, "Lỗi upload: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Lỗi upload ảnh: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                     btnSubmitKyc.setEnabled(true);
                 });
     }
 
-    // --- THAY ĐỔI DUY NHẤT Ở ĐÂY: LOGIC SAU KHI UPLOAD XONG ---
-    private void updateUserProfile(String urlIdCard, String urlFace) {
-        db.collection("users").document(uid)
-                .update(
-                        "idCardUrl", urlIdCard,
-                        "faceUrl", urlFace,
+    // --- [LOGIC MỚI] TẠO REQUEST KYC VÀO COLLECTION 'REQUESTS' ---
+    private void submitKycRequest(String urlIdCard, String urlFace) {
+        // 1. Vẫn update vào User Profile để lưu trữ ảnh lâu dài
+        Map<String, Object> userUpdate = new HashMap<>();
+        userUpdate.put("idCardUrl", urlIdCard);
+        userUpdate.put("faceUrl", urlFace);
+        userUpdate.put("kycStatus", "submitted_for_review");
 
-                        // 1. Đổi trạng thái thành: CHỜ DUYỆT (Thay vì "verified")
-                        "kycStatus", "submitted_for_review"
-                )
+        db.collection("users").document(uid).update(userUpdate);
+
+        // 2. Tạo Request gửi cho Officer
+        String requestId = UUID.randomUUID().toString();
+
+        // Data của Request này chứa 2 cái link ảnh
+        Map<String, Object> kycData = new HashMap<>();
+        kycData.put("idCardUrl", urlIdCard);
+        kycData.put("faceUrl", urlFace);
+
+        // Nếu chưa có tên thì lấy tạm email hoặc ID
+        String displayRequesterName = (mAuth.getCurrentUser().getEmail() != null)
+                ? mAuth.getCurrentUser().getEmail()
+                : "User " + uid.substring(0,5);
+
+        Request request = new Request(
+                requestId,
+                uid,
+                displayRequesterName,
+                "KYC_REQUEST", // Loại yêu cầu là KYC
+                kycData
+        );
+
+        // Lưu vào bảng requests
+        db.collection("requests").document(requestId).set(request)
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(this, "Hồ sơ đã gửi! Vui lòng chờ duyệt.", Toast.LENGTH_LONG).show();
 
-                    // 2. Đăng xuất ngay lập tức
+                    // Đăng xuất và về màn hình đăng nhập
                     FirebaseAuth.getInstance().signOut();
-
-                    // 3. Đuổi về màn hình Login
                     Intent intent = new Intent(this, LoginActivity.class);
-                    // Xóa back stack để không quay lại được
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                     finish();
                 })
                 .addOnFailureListener(e -> {
-                    Toast.makeText(this, "Lỗi cập nhật: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Lỗi tạo yêu cầu: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                     btnSubmitKyc.setEnabled(true);
                 });
     }

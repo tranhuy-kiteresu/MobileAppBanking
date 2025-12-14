@@ -1,111 +1,134 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF">
+    android:background="#F5F5F5">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="20dp">
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="CHI TIẾT HỒ SƠ"
-            android:textSize="20sp"
+            android:text="XÉT DUYỆT KYC"
+            android:textSize="24sp"
             android:textStyle="bold"
+            android:textColor="#1976D2"
             android:gravity="center"
-            android:textColor="#3F51B5"
             android:layout_marginBottom="20dp"/>
 
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="4dp">
+            android:layout_marginBottom="20dp"
+            android:elevation="4dp">
+
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="10dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
                 <TextView
-                    android:id="@+id/tvName"
+                    android:text="Ảnh CCCD/CMND"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="10dp"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+
+                <ImageView
+                    android:id="@+id/imgIdCardReview"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Tên: ..."
-                    android:textSize="16sp"
-                    android:textStyle="bold"/>
+                    android:layout_height="200dp"
+                    android:scaleType="fitCenter"
+                    android:src="@android:drawable/ic_menu_gallery"
+                    android:background="#EEEEEE"/>
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <androidx.cardview.widget.CardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="20dp"
+            android:elevation="4dp">
+
+            <LinearLayout
+                android:orientation="vertical"
+                android:padding="10dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
                 <TextView
-                    android:id="@+id/tvPhone"
+                    android:text="Ảnh khuôn mặt (Selfie)"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="10dp"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+
+                <ImageView
+                    android:id="@+id/imgFaceReview"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="SĐT: ..."
-                    android:layout_marginTop="5dp"/>
-                <TextView
-                    android:id="@+id/tvEmail"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Email: ..."
-                    android:layout_marginTop="5dp"/>
+                    android:layout_height="200dp"
+                    android:scaleType="fitCenter"
+                    android:src="@android:drawable/ic_menu_gallery"
+                    android:background="#EEEEEE"/>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Ảnh CCCD (Trái) - Ảnh Chân dung (Phải)"
-            android:layout_marginTop="20dp"
-            android:textStyle="italic"/>
+            android:id="@+id/tvReviewName"
+            android:text="Tên người dùng"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="5dp"
+            android:layout_width="match_parent" android:layout_height="wrap_content"/>
+
+        <TextView
+            android:id="@+id/tvReviewEmail"
+            android:text="Email: example@gmail.com"
+            android:layout_marginBottom="5dp"
+            android:layout_width="match_parent" android:layout_height="wrap_content"/>
+
+        <TextView
+            android:id="@+id/tvReviewPhone"
+            android:text="SĐT: 0909..."
+            android:layout_marginBottom="5dp"
+            android:layout_width="match_parent" android:layout_height="wrap_content"/>
+
+        <TextView
+            android:id="@+id/tvReviewStatus"
+            android:text="Trạng thái: Chờ duyệt"
+            android:textStyle="italic"
+            android:textColor="#F57C00"
+            android:layout_marginBottom="20dp"
+            android:layout_width="match_parent" android:layout_height="wrap_content"/>
 
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="200dp"
+            android:id="@+id/layoutKycActions"
             android:orientation="horizontal"
-            android:layout_marginTop="10dp"
-            android:weightSum="2">
-            <ImageView
-                android:id="@+id/imgIdCard"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="#EEEEEE"
-                android:scaleType="centerInside"
-                android:layout_marginEnd="5dp"/>
-            <ImageView
-                android:id="@+id/imgFace"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="#EEEEEE"
-                android:scaleType="centerInside"
-                android:layout_marginStart="5dp"/>
-        </LinearLayout>
+            android:weightSum="2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="30dp"
-            android:weightSum="2">
             <Button
-                android:id="@+id/btnReject"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:id="@+id/btnRejectKyc"
                 android:text="TỪ CHỐI"
                 android:backgroundTint="#D32F2F"
-                android:layout_marginEnd="10dp"/>
-            <Button
-                android:id="@+id/btnApprove"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="DUYỆT NGAY"
-                android:backgroundTint="#4CAF50"
-                android:layout_marginStart="10dp"/>
+                android:layout_marginEnd="10dp"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"/>
+
+            <Button
+                android:id="@+id/btnApproveKyc"
+                android:text="CHẤP NHẬN"
+                android:backgroundTint="#2E7D32"
+                android:layout_weight="1"
+                android:layout_marginStart="10dp"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"/>
         </LinearLayout>
+
     </LinearLayout>
 </ScrollView>

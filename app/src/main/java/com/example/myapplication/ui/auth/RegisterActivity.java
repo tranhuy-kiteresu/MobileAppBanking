@@ -10,7 +10,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.myapplication.R;
 import com.example.myapplication.model.Account;
 import com.example.myapplication.model.User;
-import com.example.myapplication.utils.PhoneUtils; // Dùng lại Utils ta đã viết
+import com.example.myapplication.utils.PhoneUtils;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -59,14 +59,15 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
-        // Dùng PhoneUtils để chuẩn hóa số điện thoại
         String formattedPhone = PhoneUtils.formatToDatabase(rawPhone);
 
         mAuth.createUserWithEmailAndPassword(email, pass)
                 .addOnCompleteListener(task -> {
                     if (task.isSuccessful()) {
-                        String uid = mAuth.getCurrentUser().getUid();
-                        saveUserToFirestore(uid, name, email, formattedPhone);
+                        if (mAuth.getCurrentUser() != null) {
+                            String uid = mAuth.getCurrentUser().getUid();
+                            saveUserToFirestore(uid, name, email, formattedPhone);
+                        }
                     } else {
                         Toast.makeText(this, "Lỗi: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
                     }
@@ -74,10 +75,21 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private void saveUserToFirestore(String uid, String name, String email, String phone) {
-        // Trạng thái ban đầu là "pending" (Chưa nộp hồ sơ KYC)
+        // Tạo User cơ bản
         User newUser = new User(uid, name, email, phone, "customer", new Timestamp(new Date()));
+
+        // Thiết lập trạng thái KYC ban đầu
         newUser.setKycStatus("pending");
         newUser.setPin(null);
+
+        // [QUAN TRỌNG] Khởi tạo giá trị mặc định cho các trường mới để tránh lỗi Null sau này
+        newUser.setGender("");
+        newUser.setIdentityNumber(""); // Chưa có CCCD
+        newUser.setDateOfBirth("");
+        newUser.setPermanentAddress("");
+        newUser.setCurrentAddress("");
+        newUser.setJobTitle("");
+        newUser.setMonthlyIncome(0);
 
         db.collection("users").document(uid).set(newUser)
                 .addOnSuccessListener(aVoid -> createDefaultAccount(uid))
@@ -85,7 +97,6 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private void createDefaultAccount(String uid) {
-        // Vẫn tạo tài khoản nhưng người dùng chưa truy cập được vì Login sẽ chặn
         String accountNumber = "10" + (10000000 + new Random().nextInt(90000000));
         Account newAccount = new Account(accountNumber, uid, "checking", 5000000);
 
@@ -95,7 +106,6 @@ public class RegisterActivity extends AppCompatActivity {
 
                     // Chuyển sang màn hình nộp hồ sơ KYC
                     Intent intent = new Intent(this, KycActivity.class);
-                    // Xóa back stack để không quay lại được màn đăng ký
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
                     finish();
