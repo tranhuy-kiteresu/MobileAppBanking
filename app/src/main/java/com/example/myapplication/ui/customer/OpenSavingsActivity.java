@@ -36,9 +36,10 @@ public class OpenSavingsActivity extends AppCompatActivity {
     private String uid;
     private Account checkingAccount;
 
-    private double rate3 = 0.035;
-    private double rate6 = 0.055;
-    private double rate12 = 0.07;
+    // Mặc định lưu giá trị thực (VD: 5.5 nghĩa là 5.5%)
+    private double rate3 = 3.5;
+    private double rate6 = 5.5;
+    private double rate12 = 7.0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -86,8 +87,9 @@ public class OpenSavingsActivity extends AppCompatActivity {
         btnConfirm = findViewById(R.id.btnConfirmOpen);
     }
 
+    // [CẬP NHẬT] Đường dẫn mới và logic hiển thị mới
     private void loadInterestRates() {
-        db.collection("system_config").document("interest_rates").get()
+        db.collection("system_config").document("savings_rates").get()
                 .addOnSuccessListener(document -> {
                     if (document.exists()) {
                         Double r3 = document.getDouble("term_3_months");
@@ -98,9 +100,11 @@ public class OpenSavingsActivity extends AppCompatActivity {
                         if (r6 != null) rate6 = r6;
                         if (r12 != null) rate12 = r12;
 
-                        rb3.setText(String.format("3 Tháng - %.1f%%/năm", rate3 * 100));
-                        rb6.setText(String.format("6 Tháng - %.1f%%/năm", rate6 * 100));
-                        rb12.setText(String.format("12 Tháng - %.1f%%/năm", rate12 * 100));
+                        // Hiển thị trực tiếp con số từ DB (VD: 5.5%)
+                        // Không nhân 100 nữa vì Officer nhập 5.5 thì lưu 5.5
+                        rb3.setText(String.format("3 Tháng - %.1f%%/năm", rate3));
+                        rb6.setText(String.format("6 Tháng - %.1f%%/năm", rate6));
+                        rb12.setText(String.format("12 Tháng - %.1f%%/năm", rate12));
                     }
                 });
     }
@@ -139,7 +143,10 @@ public class OpenSavingsActivity extends AppCompatActivity {
         else if (rb12.isChecked()) { currentRate = rate12; months = 12; }
 
         if (months > 0) {
-            double totalProfit = amount * currentRate * ((double) months / 12);
+            // [CẬP NHẬT] Chia cho 100 vì currentRate đang là số thường (VD: 5.5)
+            double decimalRate = currentRate / 100.0;
+
+            double totalProfit = amount * decimalRate * ((double) months / 12);
 
             if (rbPayMonthly.isChecked()) {
                 double monthlyProfit = totalProfit / months;
@@ -192,13 +199,15 @@ public class OpenSavingsActivity extends AppCompatActivity {
         String newSavingNumber = "20" + (10000000 + new Random().nextInt(90000000));
         String paymentType = rbPayMonthly.isChecked() ? "monthly" : "end_of_term";
 
-        // Constructor Account đã tự động set status="active"
+        // [QUAN TRỌNG] Lưu vào Account thì phải lưu dạng Decimal (0.055) cho chuẩn hệ thống
+        double rateForAccount = selectedRate / 100.0;
+
         Account savingAccount = new Account(
                 newSavingNumber,
                 uid,
                 "saving",
                 amount,
-                selectedRate,
+                rateForAccount, // Lưu 0.055
                 0,
                 selectedTerm,
                 maturityDate,
@@ -219,7 +228,6 @@ public class OpenSavingsActivity extends AppCompatActivity {
                 now,
                 "saving_deposit"
         );
-        // [QUAN TRỌNG] Set ID để hiện lịch sử
         transaction.setSenderId(uid);
         transaction.setReceiverId(uid);
         transaction.setReceiverName("Tài khoản Tiết kiệm");

@@ -128,7 +128,8 @@
                 android:layout_marginTop="5dp"/>
 
             <TextView
-                android:text="Lãi suất vay cố định: 12%/năm"
+                android:id="@+id/tvInterestInfo"
+                android:text="Lãi suất vay: Đang tải..."
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"

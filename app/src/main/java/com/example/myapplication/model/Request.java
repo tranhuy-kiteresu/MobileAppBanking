@@ -7,29 +7,33 @@ public class Request {
     private String requestId;
     private String userId;      // Người gửi yêu cầu
     private String userName;    // Tên người gửi (Để hiển thị nhanh cho Officer)
+    private String userPhone;   // [BỔ SUNG] SĐT người gửi (để hiển thị nhanh)
 
-    // Loại yêu cầu: "LOAN_CREATE" (Vay) hoặc "PROFILE_UPDATE" (Sửa hồ sơ)
+    // Loại yêu cầu: "LOAN_CREATE" (Vay) hoặc "EDIT_PROFILE" (Sửa hồ sơ)
     private String type;
 
     // Trạng thái: "pending" (Chờ), "approved" (Duyệt), "rejected" (Từ chối)
     private String status;
 
     private Timestamp createdAt;
-    private Timestamp processedAt; // Ngày được duyệt/từ chối
+    private Timestamp processedAt; // [GIỮ LẠI] Ngày được duyệt/từ chối
 
     // Lý do từ chối / Ghi chú của nhân viên
-    private String officerNote;
+    private String officerNote;    // [GIỮ LẠI]
 
     // --- QUAN TRỌNG: Dữ liệu động ---
     // Chứa bất cứ thứ gì cần duyệt (Map<String, Object>)
-    private Map<String, Object> data;
+    // Ví dụ: Số tiền vay, kỳ hạn, hoặc thông tin profile mới
+    private Map<String, Object> data; // [GIỮ NGUYÊN TÊN BIẾN LÀ DATA]
 
     public Request() { }
 
-    public Request(String requestId, String userId, String userName, String type, Map<String, Object> data) {
+    // [CẬP NHẬT CONSTRUCTOR] Thêm tham số userPhone vào đây
+    public Request(String requestId, String userId, String userName, String userPhone, String type, Map<String, Object> data) {
         this.requestId = requestId;
         this.userId = userId;
         this.userName = userName;
+        this.userPhone = userPhone; // Gán SĐT vào biến
         this.type = type;
         this.data = data;
         this.status = "pending";
@@ -45,6 +49,10 @@ public class Request {
 
     public String getUserName() { return userName; }
     public void setUserName(String userName) { this.userName = userName; }
+
+    // [BỔ SUNG GETTER/SETTER CHO PHONE]
+    public String getUserPhone() { return userPhone; }
+    public void setUserPhone(String userPhone) { this.userPhone = userPhone; }
 
     public String getType() { return type; }
     public void setType(String type) { this.type = type; }

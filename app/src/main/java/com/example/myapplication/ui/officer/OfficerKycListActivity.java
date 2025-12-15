@@ -22,6 +22,7 @@ import com.example.myapplication.R;
 import com.example.myapplication.model.Request;
 import com.example.myapplication.model.User;
 import com.example.myapplication.utils.MoneyUtils;
+import com.example.myapplication.utils.PhoneUtils; // [MỚI] Import Utils
 import com.google.android.material.tabs.TabLayout;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
@@ -45,9 +46,8 @@ public class OfficerKycListActivity extends AppCompatActivity {
     private MixedRequestAdapter adapter;
     private FirebaseFirestore db;
 
-    // Trạng thái lọc hiện tại
-    private String currentStatus = "pending"; // Tab: pending, approved, rejected
-    private String currentType = "ALL";       // Spinner: ALL, KYC, LOAN, PROFILE
+    private String currentStatus = "pending";
+    private String currentType = "ALL";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,7 +68,6 @@ public class OfficerKycListActivity extends AppCompatActivity {
     }
 
     private void setupSpinner() {
-        // Tạo danh sách lựa chọn cho Spinner
         String[] filters = {"Tất cả yêu cầu", "Mở tài khoản (KYC)", "Duyệt vay vốn", "Sửa hồ sơ"};
         ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, filters);
         spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -124,18 +123,12 @@ public class OfficerKycListActivity extends AppCompatActivity {
         adapter.notifyDataSetChanged();
         tvEmpty.setVisibility(View.GONE);
 
-        // Quy đổi trạng thái cho User (vì User dùng tên khác với Request)
         String userStatusTarget;
         if (currentStatus.equals("pending")) userStatusTarget = "submitted_for_review";
         else if (currentStatus.equals("approved")) userStatusTarget = "verified";
         else userStatusTarget = "rejected";
 
-        // --- CHIẾN THUẬT LOAD DỮ LIỆU ---
-        // Nếu chọn ALL: Load User xong -> Load Request tiếp -> Hiển thị
-        // Nếu chọn riêng lẻ: Chỉ load cái đó
-
         if (currentType.equals("ALL") || currentType.equals("KYC")) {
-            // 1. Load User (KYC)
             db.collection("users")
                     .whereEqualTo("kycStatus", userStatusTarget)
                     .get()
@@ -145,16 +138,14 @@ public class OfficerKycListActivity extends AppCompatActivity {
                             if (u.getUid() == null) u.setUid(doc.getId());
                             mixedList.add(u);
                         }
-                        // Sau khi load User xong, kiểm tra xem có cần load Request không
                         if (currentType.equals("ALL")) {
-                            loadRequestsFromDB(); // Load tiếp request rồi mới update UI
+                            loadRequestsFromDB();
                         } else {
-                            finishLoading(); // Chỉ load KYC thì xong rồi
+                            finishLoading();
                         }
                     })
                     .addOnFailureListener(e -> finishLoading());
         } else {
-            // Chỉ load Request (Loan hoặc Profile)
             loadRequestsFromDB();
         }
     }
@@ -164,7 +155,6 @@ public class OfficerKycListActivity extends AppCompatActivity {
                 .whereEqualTo("status", currentStatus)
                 .orderBy("createdAt", Query.Direction.DESCENDING);
 
-        // Nếu lọc cụ thể loại request (Vay hoặc Profile)
         if (currentType.equals("LOAN")) {
             query = query.whereEqualTo("type", "LOAN_CREATE");
         } else if (currentType.equals("PROFILE")) {
@@ -178,8 +168,7 @@ public class OfficerKycListActivity extends AppCompatActivity {
             }
             finishLoading();
         }).addOnFailureListener(e -> {
-            // Lỗi này thường do thiếu Index, nhưng ta cứ finish để hiện những gì đã có (User)
-            Toast.makeText(this, "Cần tạo Index trên Firebase Console!", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Có thể cần tạo Index trên Firebase!", Toast.LENGTH_SHORT).show();
             finishLoading();
         });
     }
@@ -210,11 +199,14 @@ public class OfficerKycListActivity extends AppCompatActivity {
             Object item = list.get(position);
 
             if (item instanceof User) {
-                // --- USER (MỞ TK) ---
+                // --- TRƯỜNG HỢP 1: USER (KYC) ---
                 User user = (User) item;
-                holder.tvName.setText(user.getFullName());
-                holder.tvDesc.setText("Mở tài khoản");
 
+                // [HIỂN THỊ] Tên + SĐT (09xx)
+                String phone = PhoneUtils.formatToDisplay(user.getPhoneNumber());
+                holder.tvName.setText(user.getFullName() + "\n" + phone);
+
+                holder.tvDesc.setText("Mở tài khoản (KYC)");
                 holder.imgIcon.setImageResource(android.R.drawable.ic_menu_camera);
                 holder.imgIcon.setColorFilter(getColor(android.R.color.holo_green_dark));
 
@@ -231,12 +223,16 @@ public class OfficerKycListActivity extends AppCompatActivity {
                 });
 
             } else if (item instanceof Request) {
-                // --- REQUEST (VAY / HỒ SƠ) ---
+                // --- TRƯỜNG HỢP 2: REQUEST (VAY/SỬA) ---
                 Request req = (Request) item;
-                holder.tvName.setText(req.getUserName() != null ? req.getUserName() : "Khách hàng");
+
+                // [HIỂN THỊ] Tên + SĐT lấy từ Request
+                String name = req.getUserName() != null ? req.getUserName() : "Khách hàng";
+                String phone = PhoneUtils.formatToDisplay(req.getUserPhone());
+                holder.tvName.setText(name + "\n" + phone);
 
                 if ("LOAN_CREATE".equals(req.getType())) {
-                    Map<String, Object> data = req.getData();
+                    Map<String, Object> data = req.getData(); // Dùng getData()
                     if (data != null && data.containsKey("amount")) {
                         double amount = Double.parseDouble(String.valueOf(data.get("amount")));
                         holder.tvDesc.setText("Vay: " + MoneyUtils.formatVND(amount));
@@ -259,7 +255,7 @@ public class OfficerKycListActivity extends AppCompatActivity {
 
                 holder.itemView.setOnClickListener(v -> {
                     Intent intent = new Intent(OfficerKycListActivity.this, OfficerRequestDetailActivity.class);
-                    intent.putExtra("request_id", req.getRequestId()); // Truyền ID sang để bên kia load
+                    intent.putExtra("request_id", req.getRequestId());
                     startActivity(intent);
                 });
             }
@@ -274,9 +270,7 @@ public class OfficerKycListActivity extends AppCompatActivity {
                 super(itemView);
                 tvName = itemView.findViewById(R.id.tvRequesterName);
                 tvTime = itemView.findViewById(R.id.tvRequesterTime);
-                // Bạn cần đảm bảo trong item_kyc_request.xml có id là tvStatus nhé
-                // Ở đây mình dùng tvStatus để hiển thị mô tả (Description)
-                tvDesc = itemView.findViewById(R.id.tvStatus);
+                tvDesc = itemView.findViewById(R.id.tvStatus); // Bạn dùng view này để hiện mô tả
                 imgIcon = itemView.findViewById(R.id.imgStatusIcon);
             }
         }

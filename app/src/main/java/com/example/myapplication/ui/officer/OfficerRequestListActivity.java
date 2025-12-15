@@ -1,5 +1,6 @@
 package com.example.myapplication.ui.officer;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -16,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.myapplication.R;
 import com.example.myapplication.model.Request;
 import com.example.myapplication.utils.MoneyUtils;
+import com.example.myapplication.utils.PhoneUtils; // [MỚI] Import Utils
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
@@ -56,8 +58,6 @@ public class OfficerRequestListActivity extends AppCompatActivity {
     }
 
     private void loadPendingRequests() {
-        // Chỉ lấy những yêu cầu đang CHỜ (pending)
-        // Sắp xếp theo ngày tạo mới nhất lên đầu
         db.collection("requests")
                 .whereEqualTo("status", "pending")
                 .orderBy("createdAt", Query.Direction.DESCENDING)
@@ -96,21 +96,24 @@ public class OfficerRequestListActivity extends AppCompatActivity {
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
             Request req = list.get(position);
 
-            // 1. Hiển thị Tên người gửi
-            holder.tvName.setText(req.getUserName() != null ? req.getUserName() : "Khách hàng (ID: " + req.getUserId() + ")");
+            // [HIỂN THỊ 1] Tên - SĐT (Dùng PhoneUtils)
+            String name = req.getUserName() != null ? req.getUserName() : "Khách hàng";
+            String phone = PhoneUtils.formatToDisplay(req.getUserPhone());
 
-            // 2. Hiển thị thời gian
+            // Kết quả: "Nguyễn Văn A - 0912345678"
+            holder.tvName.setText(name + " - " + phone);
+
+            // [HIỂN THỊ 2] Ngày giờ tạo
             if (req.getCreatedAt() != null) {
                 SimpleDateFormat sdf = new SimpleDateFormat("HH:mm dd/MM/yyyy", Locale.getDefault());
                 holder.tvTime.setText(sdf.format(req.getCreatedAt().toDate()));
             }
 
-            // 3. Hiển thị Loại yêu cầu & Mô tả tóm tắt
-            Map<String, Object> data = req.getData();
+            // [HIỂN THỊ 3] Loại yêu cầu & Số tiền (nếu có)
+            Map<String, Object> data = req.getData(); // Lưu ý: Dùng getData() theo Model bạn gửi
 
             if ("LOAN_CREATE".equals(req.getType())) {
-                // Là yêu cầu VAY
-                holder.imgIcon.setImageResource(android.R.drawable.ic_menu_agenda); // Icon sổ sách
+                holder.imgIcon.setImageResource(android.R.drawable.ic_menu_agenda);
                 holder.imgIcon.setColorFilter(getColor(android.R.color.holo_blue_dark));
 
                 if (data != null && data.containsKey("amount")) {
@@ -121,19 +124,18 @@ public class OfficerRequestListActivity extends AppCompatActivity {
                 }
 
             } else if ("PROFILE_UPDATE".equals(req.getType())) {
-                // Là yêu cầu SỬA HỒ SƠ
-                holder.imgIcon.setImageResource(android.R.drawable.ic_menu_myplaces); // Icon người/địa điểm
+                holder.imgIcon.setImageResource(android.R.drawable.ic_menu_myplaces);
                 holder.imgIcon.setColorFilter(getColor(android.R.color.holo_orange_dark));
-
-                holder.tvDesc.setText("Yêu cầu cập nhật thông tin cá nhân");
+                holder.tvDesc.setText("Yêu cầu cập nhật thông tin");
             } else {
                 holder.tvDesc.setText("Yêu cầu khác");
             }
 
-            // 4. Sự kiện Click (Sẽ làm ở Bước sau)
+            // Sự kiện Click -> Chuyển sang màn hình Chi tiết
             holder.itemView.setOnClickListener(v -> {
-                // TODO: Chuyển sang màn hình Chi tiết duyệt (OfficerRequestDetailActivity)
-                Toast.makeText(OfficerRequestListActivity.this, "Sắp có: Màn hình duyệt chi tiết", Toast.LENGTH_SHORT).show();
+                Intent intent = new Intent(OfficerRequestListActivity.this, OfficerRequestDetailActivity.class);
+                intent.putExtra("request_id", req.getRequestId());
+                startActivity(intent);
             });
         }
 
