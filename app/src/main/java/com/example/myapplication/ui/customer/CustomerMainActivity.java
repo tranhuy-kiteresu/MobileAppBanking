@@ -31,7 +31,7 @@ import com.example.myapplication.model.Account;
 import com.example.myapplication.model.User;
 import com.example.myapplication.ui.auth.LoginActivity;
 import com.example.myapplication.utils.MoneyUtils;
-import com.example.myapplication.utils.NotificationHelper; // Import Helper mới
+import com.example.myapplication.utils.NotificationHelper;
 import com.example.myapplication.utils.QRGeneratorHelper;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -45,18 +45,21 @@ import java.util.Map;
 
 public class CustomerMainActivity extends AppCompatActivity {
 
-    // View
+    // View Components
     private TextView tvWelcome;
     private RecyclerView rvAccounts;
-    private Button btnLoan, btnOpenTransfer, btnHistory, btnDeposit, btnWithdraw, btnMyQr, btnScanQrMain, btnProfile, btnUtilities, btnSavings;
-    private ImageButton btnLogout, btnToggleBalance;
+
+    // [FIX] Đổi từ Button sang View để tương thích với mọi loại thẻ trong XML (ImageView/LinearLayout/Button)
+    private View btnLoan, btnOpenTransfer, btnHistory, btnDeposit, btnWithdraw, btnMyQr, btnScanQrMain, btnProfile, btnUtilities, btnSavings;
+
+    private ImageButton btnLogout, btnToggleBalance,btnMap;
     private ProgressBar progressBar;
 
     // Logic Variables
     private String myPrimaryAccountNumber = null;
     private boolean isBalanceVisible = false;
 
-    // [MỚI] Biến lưu số dư lần trước để so sánh (Key: AccountNumber, Value: Balance)
+    // Biến lưu số dư lần trước để so sánh (Key: AccountNumber, Value: Balance)
     private Map<String, Double> lastKnownBalances = new HashMap<>();
     private boolean isFirstLoad = true; // Cờ để tránh thông báo lúc vừa mở app
 
@@ -92,7 +95,7 @@ public class CustomerMainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_customer_main);
 
-        // [MỚI] Xin quyền Thông báo (Android 13+)
+        // Xin quyền Thông báo (Android 13+)
         askNotificationPermission();
 
         mAuth = FirebaseAuth.getInstance();
@@ -113,7 +116,8 @@ public class CustomerMainActivity extends AppCompatActivity {
         progressBar = findViewById(R.id.progressBar);
         btnLogout = findViewById(R.id.btnLogout);
         btnToggleBalance = findViewById(R.id.btnToggleBalance);
-
+        btnMap = findViewById(R.id.btnMap);
+        // Ánh xạ các nút chức năng (Giờ là View nên findViewById chạy tốt với cả ImageView lẫn Button)
         btnOpenTransfer = findViewById(R.id.btnOpenTransfer);
         btnScanQrMain = findViewById(R.id.btnScanQrMain);
         btnMyQr = findViewById(R.id.btnMyQr);
@@ -142,31 +146,49 @@ public class CustomerMainActivity extends AppCompatActivity {
                 updateEyeIcon();
             });
         }
-
+        // Thêm đoạn này vào
+        if (btnMap != null) {
+            btnMap.setOnClickListener(v -> {
+                // Chuyển sang MapActivity (giả sử tên file của bạn là MapActivity)
+                Intent intent = new Intent(CustomerMainActivity.this, MapActivity.class);
+                startActivity(intent);
+            });
+        }
+        // Kiểm tra null để tránh crash nếu layout XML chưa cập nhật kịp
         if (btnUtilities != null) btnUtilities.setOnClickListener(v -> startActivity(new Intent(this, ServicePaymentActivity.class)));
         if (btnSavings != null) btnSavings.setOnClickListener(v -> startActivity(new Intent(this, SavingsActivity.class)));
         if (btnLoan != null) btnLoan.setOnClickListener(v -> startActivity(new Intent(this, LoanActivity.class)));
         if (btnDeposit != null) btnDeposit.setOnClickListener(v -> startActivity(new Intent(this, DepositActivity.class)));
         if (btnWithdraw != null) btnWithdraw.setOnClickListener(v -> startActivity(new Intent(this, WithdrawActivity.class)));
 
-        btnScanQrMain.setOnClickListener(v -> {
-            Intent intent = new Intent(this, ScanTransferActivity.class);
-            scanQrLauncher.launch(intent);
-        });
-        btnMyQr.setOnClickListener(v -> showMyQrDialog());
-        btnOpenTransfer.setOnClickListener(v -> {
-            Intent intent = new Intent(this, TransferActivity.class);
-            transferLauncher.launch(intent);
-        });
-        btnProfile.setOnClickListener(v -> startActivity(new Intent(this, UserProfileActivity.class)));
-        btnHistory.setOnClickListener(v -> startActivity(new Intent(this, HistoryActivity.class)));
-        btnLogout.setOnClickListener(v -> {
-            mAuth.signOut();
-            Intent intent = new Intent(this, LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
-        });
+        if (btnScanQrMain != null) {
+            btnScanQrMain.setOnClickListener(v -> {
+                Intent intent = new Intent(this, ScanTransferActivity.class);
+                scanQrLauncher.launch(intent);
+            });
+        }
+
+        if (btnMyQr != null) btnMyQr.setOnClickListener(v -> showMyQrDialog());
+
+        if (btnOpenTransfer != null) {
+            btnOpenTransfer.setOnClickListener(v -> {
+                Intent intent = new Intent(this, TransferActivity.class);
+                transferLauncher.launch(intent);
+            });
+        }
+
+        if (btnProfile != null) btnProfile.setOnClickListener(v -> startActivity(new Intent(this, UserProfileActivity.class)));
+        if (btnHistory != null) btnHistory.setOnClickListener(v -> startActivity(new Intent(this, HistoryActivity.class)));
+
+        if (btnLogout != null) {
+            btnLogout.setOnClickListener(v -> {
+                mAuth.signOut();
+                Intent intent = new Intent(this, LoginActivity.class);
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+                finish();
+            });
+        }
     }
 
     private void updateEyeIcon() {
@@ -180,7 +202,6 @@ public class CustomerMainActivity extends AppCompatActivity {
         }
     }
 
-    // --- [MỚI] HÀM XIN QUYỀN THÔNG BÁO ---
     private void askNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -199,14 +220,10 @@ public class CustomerMainActivity extends AppCompatActivity {
     protected void onStop() {
         super.onStop();
         if (accountListener != null) accountListener.remove();
-        // Reset cờ load lần đầu để khi mở lại app nó không báo loạn lên
         isFirstLoad = true;
         lastKnownBalances.clear();
     }
 
-    // =============================================================
-    // LOGIC: LẮNG NGHE TÀI KHOẢN + CHECK BIẾN ĐỘNG SỐ DƯ
-    // =============================================================
     private void startListeningToAccounts() {
         if (mAuth.getCurrentUser() == null) return;
         String uid = mAuth.getCurrentUser().getUid();
@@ -223,34 +240,27 @@ public class CustomerMainActivity extends AppCompatActivity {
                         for (QueryDocumentSnapshot doc : value) {
                             Account acc = doc.toObject(Account.class);
 
-                            // 1. Chỉ lấy tài khoản CHECKING hiển thị
                             if ("checking".equals(acc.getType())) {
                                 accountList.add(acc);
                                 myPrimaryAccountNumber = acc.getAccountNumber();
-
-                                // --- [LOGIC MỚI] KIỂM TRA BIẾN ĐỘNG SỐ DƯ ---
                                 checkBalanceFluctuation(acc);
                             }
                         }
                         adapter.notifyDataSetChanged();
-                        isFirstLoad = false; // Đã xong lần load đầu tiên
+                        isFirstLoad = false;
                     }
                 });
     }
 
-    // Hàm so sánh và bắn thông báo
     private void checkBalanceFluctuation(Account acc) {
         String accNum = acc.getAccountNumber();
         double newBalance = acc.getBalance();
 
-        // Nếu đã có dữ liệu cũ của tài khoản này
         if (lastKnownBalances.containsKey(accNum)) {
             double oldBalance = lastKnownBalances.get(accNum);
 
-            // Nếu không phải lần load đầu tiên VÀ số dư có thay đổi
             if (!isFirstLoad && oldBalance != newBalance) {
                 double diff = newBalance - oldBalance;
-
                 String title = "Biến động số dư";
                 String msg;
                 if (diff > 0) {
@@ -258,17 +268,12 @@ public class CustomerMainActivity extends AppCompatActivity {
                 } else {
                     msg = "Tài khoản " + accNum + ": " + MoneyUtils.formatVND(diff);
                 }
-
-                // Gọi Helper bắn thông báo
                 NotificationHelper.showBalanceNotification(this, title, msg);
             }
         }
-
-        // Cập nhật lại số dư mới nhất vào map
         lastKnownBalances.put(accNum, newBalance);
     }
 
-    // ... (Giữ nguyên phần User Profile & Pin Dialog cũ) ...
     private void checkAndLoadUserProfile() {
         if (mAuth.getCurrentUser() == null) return;
         String uid = mAuth.getCurrentUser().getUid();

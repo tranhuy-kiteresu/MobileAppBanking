@@ -1,12 +1,10 @@
 package com.example.myapplication.ui.customer;
 
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.CountDownTimer;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.AdapterView;
@@ -14,19 +12,25 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+// [ĐÃ SỬA] Import đúng package mà bạn đã đặt file Dialog
+import com.example.myapplication.ui.customer.PinConfirmDialog;
+
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog; // Vẫn giữ cái này cho OTP Dialog
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.myapplication.R;
 import com.example.myapplication.model.Account;
 import com.example.myapplication.model.User;
 import com.example.myapplication.ui.auth.FaceAuthActivity;
+import com.example.myapplication.utils.MoneyUtils;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentReference;
@@ -38,14 +42,23 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 
-public class TransferActivity extends AppCompatActivity {
+// Implement Interface để nhận kết quả từ Dialog PIN
+public class TransferActivity extends AppCompatActivity implements PinConfirmDialog.OnPinListener {
 
     // --- Khai báo View ---
-    private TextView tvSourceAccount, tvReceiverName;
+    private LinearLayout layoutStep1, layoutStep2;
+
+    // Step 1 Views
+    private TextView tvSourceAccount, tvReceiverName, btnCheckUser;
     private EditText etReceiverAccount, etAmount, etContent;
-    private Button btnCheckUser, btnConfirmTransfer;
+    private Button btnGoToReview;
     private ImageButton btnScanReceiverQr;
     private Spinner spnBank;
+    private ImageView btnBackHeader;
+
+    // Step 2 Views (Review)
+    private TextView tvRevSource, tvRevDest, tvRevName, tvRevBank, tvRevAmount, tvRevContent;
+    private Button btnBackToStep1, btnConfirmTransfer;
 
     // --- Firebase & Data ---
     private FirebaseFirestore db;
@@ -63,10 +76,7 @@ public class TransferActivity extends AppCompatActivity {
     private CountDownTimer otpTimer;
     private static final double HIGH_VALUE_THRESHOLD = 2000000;
 
-    // =========================================================================
-    //                        KHU VỰC XỬ LÝ KẾT QUẢ TRẢ VỀ
-    // =========================================================================
-
+    // Launcher
     private final ActivityResultLauncher<Intent> scanQrLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -74,9 +84,7 @@ public class TransferActivity extends AppCompatActivity {
                     String scannedAccount = result.getData().getStringExtra("SCANNED_ACCOUNT");
                     if (scannedAccount != null) {
                         etReceiverAccount.setText(scannedAccount);
-                        if (isInternalTransfer) {
-                            btnCheckUser.performClick();
-                        }
+                        if (isInternalTransfer) btnCheckUser.performClick();
                     }
                 }
             }
@@ -85,11 +93,8 @@ public class TransferActivity extends AppCompatActivity {
     private final ActivityResultLauncher<Intent> faceAuthLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
-                if (result.getResultCode() == RESULT_OK) {
-                    showLiveDigitalOtpDialog();
-                } else {
-                    Toast.makeText(this, "Xác thực khuôn mặt thất bại hoặc bị hủy", Toast.LENGTH_SHORT).show();
-                }
+                if (result.getResultCode() == RESULT_OK) showLiveDigitalOtpDialog();
+                else Toast.makeText(this, "Xác thực thất bại", Toast.LENGTH_SHORT).show();
             }
     );
 
@@ -108,22 +113,33 @@ public class TransferActivity extends AppCompatActivity {
 
         initViews();
         setupBankSpinner();
-
         loadMyAccountInfo();
         loadMyUserProfile();
 
+        // Xử lý Intent điền sẵn (từ danh bạ/quét mã ngoài)
         String preFilledAccount = getIntent().getStringExtra("PRE_FILLED_ACCOUNT");
         if (preFilledAccount != null && !preFilledAccount.isEmpty()) {
             etReceiverAccount.setText(preFilledAccount);
             etReceiverAccount.postDelayed(() -> {
-                if (btnCheckUser.getVisibility() == View.VISIBLE) {
-                    btnCheckUser.performClick();
-                }
+                if (isInternalTransfer) btnCheckUser.performClick();
             }, 500);
         }
 
+        // --- CÁC SỰ KIỆN CLICK ---
+        btnBackHeader.setOnClickListener(v -> finish());
         btnCheckUser.setOnClickListener(v -> checkReceiver());
-        btnConfirmTransfer.setOnClickListener(v -> initiateTransferProcess());
+
+        // 1. Chuyển từ Step 1 -> Step 2
+        btnGoToReview.setOnClickListener(v -> validateAndShowReview());
+
+        // 2. Quay lại Step 1
+        btnBackToStep1.setOnClickListener(v -> {
+            layoutStep2.setVisibility(View.GONE);
+            layoutStep1.setVisibility(View.VISIBLE);
+        });
+
+        // 3. Xác nhận chuyển (Ở Step 2)
+        btnConfirmTransfer.setOnClickListener(v -> initiateTransferAuth());
 
         btnScanReceiverQr.setOnClickListener(v -> {
             if (isInternalTransfer) {
@@ -136,15 +152,29 @@ public class TransferActivity extends AppCompatActivity {
     }
 
     private void initViews() {
+        // Step 1
+        layoutStep1 = findViewById(R.id.layoutStep1_Input);
         tvSourceAccount = findViewById(R.id.tvSourceAccount);
         tvReceiverName = findViewById(R.id.tvReceiverName);
         etReceiverAccount = findViewById(R.id.etReceiverAccount);
         etAmount = findViewById(R.id.etAmount);
         etContent = findViewById(R.id.etContent);
         btnCheckUser = findViewById(R.id.btnCheckUser);
-        btnConfirmTransfer = findViewById(R.id.btnConfirmTransfer);
+        btnGoToReview = findViewById(R.id.btnGoToReview);
         btnScanReceiverQr = findViewById(R.id.btnScanReceiverQr);
         spnBank = findViewById(R.id.spnBank);
+        btnBackHeader = findViewById(R.id.btnBackHeader);
+
+        // Step 2
+        layoutStep2 = findViewById(R.id.layoutStep2_Review);
+        tvRevSource = findViewById(R.id.tvRevSource);
+        tvRevDest = findViewById(R.id.tvRevDest);
+        tvRevName = findViewById(R.id.tvRevName);
+        tvRevBank = findViewById(R.id.tvRevBank);
+        tvRevAmount = findViewById(R.id.tvRevAmount);
+        tvRevContent = findViewById(R.id.tvRevContent);
+        btnBackToStep1 = findViewById(R.id.btnBackToStep1);
+        btnConfirmTransfer = findViewById(R.id.btnConfirmTransfer);
     }
 
     private void setupBankSpinner() {
@@ -161,123 +191,109 @@ public class TransferActivity extends AppCompatActivity {
                     tvReceiverName.setText("");
                     btnCheckUser.setVisibility(View.VISIBLE);
                     btnScanReceiverQr.setVisibility(View.VISIBLE);
-                    btnConfirmTransfer.setEnabled(false);
-                    etReceiverAccount.setHint("Nhập số tài khoản nội bộ");
+                    etReceiverAccount.setHint("Nhập STK");
                 } else {
                     isInternalTransfer = false;
                     tvReceiverName.setText("Chuyển liên ngân hàng");
                     btnCheckUser.setVisibility(View.GONE);
                     btnScanReceiverQr.setVisibility(View.GONE);
-                    btnConfirmTransfer.setEnabled(true);
-                    etReceiverAccount.setHint("Nhập số tài khoản ngân hàng bạn");
+                    etReceiverAccount.setHint("Nhập STK Ngân hàng bạn");
                 }
             }
-
             @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
+            public void onNothingSelected(AdapterView<?> parent) {}
         });
     }
 
     private void loadMyUserProfile() {
-        db.collection("users").document(myUid).get()
-                .addOnSuccessListener(documentSnapshot -> {
-                    if (documentSnapshot.exists()) {
-                        myUserProfile = documentSnapshot.toObject(User.class);
-                        if (myUserProfile != null) {
-                            myRealPin = myUserProfile.getPin();
-                        }
-                    }
-                });
+        db.collection("users").document(myUid).get().addOnSuccessListener(ds -> {
+            if (ds.exists()) {
+                myUserProfile = ds.toObject(User.class);
+                if (myUserProfile != null) myRealPin = myUserProfile.getPin();
+            }
+        });
     }
 
     private void loadMyAccountInfo() {
-        db.collection("accounts")
-                .whereEqualTo("ownerId", myUid)
-                .whereEqualTo("type", "checking")
-                .get()
-                .addOnSuccessListener(snapshots -> {
-                    if (!snapshots.isEmpty()) {
-                        Account myAccount = snapshots.getDocuments().get(0).toObject(Account.class);
-                        if (myAccount != null) {
-                            myAccountNumber = myAccount.getAccountNumber();
-                            myBalance = myAccount.getBalance();
-                            tvSourceAccount.setText(String.format("Từ TK: %s (%,.0f đ)", myAccountNumber, myBalance));
-                        }
-                    } else {
-                        tvSourceAccount.setText("Lỗi: Không tìm thấy tài khoản nguồn");
-                        btnCheckUser.setEnabled(false);
-                    }
-                });
+        db.collection("accounts").whereEqualTo("ownerId", myUid).whereEqualTo("type", "checking").get().addOnSuccessListener(ss -> {
+            if (!ss.isEmpty()) {
+                Account acc = ss.getDocuments().get(0).toObject(Account.class);
+                if (acc != null) {
+                    myAccountNumber = acc.getAccountNumber();
+                    myBalance = acc.getBalance();
+                    tvSourceAccount.setText(String.format("%s\n(SD: %,.0f đ)", myAccountNumber, myBalance));
+                }
+            }
+        });
     }
 
     private void checkReceiver() {
         if (!isInternalTransfer) return;
+        String accNum = etReceiverAccount.getText().toString().trim();
+        if (accNum.isEmpty()) { etReceiverAccount.setError("Nhập STK"); return; }
+        if (accNum.equals(myAccountNumber)) { etReceiverAccount.setError("Trùng STK nguồn"); return; }
 
-        String receiverAccNum = etReceiverAccount.getText().toString().trim();
-        if (receiverAccNum.isEmpty()) {
-            etReceiverAccount.setError("Nhập STK");
-            return;
-        }
-        if (receiverAccNum.equals(myAccountNumber)) {
-            etReceiverAccount.setError("Trùng STK nguồn");
-            return;
-        }
-
-        db.collection("accounts").document(receiverAccNum).get()
-                .addOnSuccessListener(documentSnapshot -> {
-                    if (documentSnapshot.exists()) {
-                        Account receiverAcc = documentSnapshot.toObject(Account.class);
-                        if (receiverAcc != null) {
-                            findReceiverName(receiverAcc.getOwnerId());
-                        }
-                    } else {
-                        tvReceiverName.setText("Tài khoản không tồn tại!");
-                        tvReceiverName.setTextColor(Color.RED);
-                        btnConfirmTransfer.setEnabled(false);
-                    }
-                });
+        db.collection("accounts").document(accNum).get().addOnSuccessListener(ds -> {
+            if (ds.exists()) {
+                Account acc = ds.toObject(Account.class);
+                findReceiverName(acc.getOwnerId());
+            } else {
+                tvReceiverName.setText("Không tìm thấy tài khoản");
+                tvReceiverName.setTextColor(Color.RED);
+            }
+        });
     }
 
     private void findReceiverName(String ownerId) {
-        db.collection("users").document(ownerId).get()
-                .addOnSuccessListener(documentSnapshot -> {
-                    if (documentSnapshot.exists()) {
-                        User receiver = documentSnapshot.toObject(User.class);
-                        if (receiver != null) {
-                            receiverName = receiver.getFullName();
-                            tvReceiverName.setText("Người nhận: " + receiverName);
-                            tvReceiverName.setTextColor(Color.parseColor("#4CAF50"));
-                            receiverUid = receiver.getUid();
-                            btnConfirmTransfer.setEnabled(true);
-                        }
-                    }
-                });
+        db.collection("users").document(ownerId).get().addOnSuccessListener(ds -> {
+            if (ds.exists()) {
+                User u = ds.toObject(User.class);
+                receiverName = u.getFullName();
+                receiverUid = u.getUid();
+                tvReceiverName.setText(receiverName);
+                tvReceiverName.setTextColor(Color.parseColor("#4CAF50"));
+            }
+        });
     }
 
-    private void initiateTransferProcess() {
+    private void validateAndShowReview() {
         String amountStr = etAmount.getText().toString().trim();
-        if (amountStr.isEmpty()) {
-            etAmount.setError("Nhập số tiền");
-            return;
-        }
+        String recvAcc = etReceiverAccount.getText().toString().trim();
+
+        if (recvAcc.isEmpty()) { etReceiverAccount.setError("Thiếu STK"); return; }
+        if (amountStr.isEmpty()) { etAmount.setError("Nhập tiền"); return; }
 
         double amount = Double.parseDouble(amountStr);
-        if (amount > myBalance) {
-            Toast.makeText(this, "Số dư không đủ!", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!isInternalTransfer && etReceiverAccount.getText().toString().isEmpty()) {
-            etReceiverAccount.setError("Nhập số tài khoản");
+        if (amount <= 0) { etAmount.setError("Số tiền sai"); return; }
+        if (amount > myBalance) { Toast.makeText(this, "Số dư không đủ", Toast.LENGTH_SHORT).show(); return; }
+
+        if (isInternalTransfer && receiverUid == null) {
+            Toast.makeText(this, "Vui lòng bấm 'KIỂM TRA' trước!", Toast.LENGTH_SHORT).show();
             return;
         }
 
+        // Đổ dữ liệu sang bảng Review
+        tvRevSource.setText(myAccountNumber);
+        tvRevDest.setText(recvAcc);
+        tvRevName.setText(isInternalTransfer ? receiverName : "Người nhận ngoài");
+        tvRevBank.setText(selectedBankName);
+        tvRevAmount.setText(MoneyUtils.formatVND(amount));
+
+        String content = etContent.getText().toString();
+        tvRevContent.setText(content.isEmpty() ? "Chuyển tiền" : content);
+
+        // Chuyển view
+        layoutStep1.setVisibility(View.GONE);
+        layoutStep2.setVisibility(View.VISIBLE);
+    }
+
+    private void initiateTransferAuth() {
+        double amount = Double.parseDouble(etAmount.getText().toString());
         if (myUserProfile == null) {
-            Toast.makeText(this, "Đang tải dữ liệu bảo mật...", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Đang tải dữ liệu...", Toast.LENGTH_SHORT).show();
             loadMyUserProfile();
             return;
         }
-
         if (amount >= HIGH_VALUE_THRESHOLD) {
             openFaceAuthActivity();
         } else {
@@ -286,8 +302,8 @@ public class TransferActivity extends AppCompatActivity {
     }
 
     private void openFaceAuthActivity() {
-        if (myUserProfile.getFaceUrl() == null || myUserProfile.getFaceUrl().isEmpty()) {
-            Toast.makeText(this, "Bạn chưa đăng ký eKYC! Vui lòng cập nhật hồ sơ.", Toast.LENGTH_LONG).show();
+        if (myUserProfile.getFaceUrl() == null) {
+            Toast.makeText(this, "Chưa có eKYC!", Toast.LENGTH_SHORT).show();
             return;
         }
         Intent intent = new Intent(this, FaceAuthActivity.class);
@@ -295,105 +311,70 @@ public class TransferActivity extends AppCompatActivity {
         faceAuthLauncher.launch(intent);
     }
 
+    // --- SỬ DỤNG CUSTOM PIN DIALOG MỚI ---
     private void showPinAuthDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Xác thực PIN");
-        builder.setMessage("Nhập mã PIN 6 số để tiếp tục.");
-        builder.setCancelable(false);
-
-        final EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        input.setMaxEms(6);
-        builder.setView(input);
-
-        builder.setPositiveButton("Xác nhận", null);
-        builder.setNegativeButton("Hủy", (dialog, which) -> dialog.dismiss());
-
-        AlertDialog dialog = builder.create();
-        dialog.show();
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String inputPin = input.getText().toString().trim();
-            if (myRealPin != null && inputPin.equals(myRealPin)) {
-                dialog.dismiss();
-                showLiveDigitalOtpDialog();
-            } else {
-                input.setError("Sai mã PIN!");
-            }
-        });
+        PinConfirmDialog dialog = new PinConfirmDialog();
+        dialog.setListener(this); // Đăng ký nhận kết quả trả về
+        dialog.show(getSupportFragmentManager(), "PinConfirmDialog");
     }
+
+    // Nhận kết quả từ Dialog
+    @Override
+    public void onPinEntered(String pin) {
+        if (pin.equals(myRealPin)) {
+            // PIN đúng -> Chuyển sang bước OTP
+            showLiveDigitalOtpDialog();
+        } else {
+            // PIN sai
+            Toast.makeText(this, "Mã PIN không đúng!", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // --- OTP và Xử lý Giao dịch ---
 
     private void showLiveDigitalOtpDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Smart OTP - Xác thực");
-
+        builder.setTitle("Smart OTP - Bước cuối");
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(50, 40, 50, 10);
         layout.setGravity(Gravity.CENTER);
-
+        layout.setPadding(50, 40, 50, 10);
         final TextView tvOtp = new TextView(this);
         tvOtp.setTextSize(32);
         tvOtp.setTypeface(null, Typeface.BOLD);
-        tvOtp.setTextColor(Color.parseColor("#1565C0"));
+        tvOtp.setTextColor(Color.BLUE);
         tvOtp.setGravity(Gravity.CENTER);
         layout.addView(tvOtp);
-
         final TextView tvTimer = new TextView(this);
         tvTimer.setGravity(Gravity.CENTER);
         layout.addView(tvTimer);
-
         builder.setView(layout);
-
-        builder.setPositiveButton("XÁC NHẬN CHUYỂN TIỀN", (dialog, which) -> {
+        builder.setPositiveButton("XÁC NHẬN CHUYỂN", (d, w) -> {
             stopTimer();
             processTransaction();
         });
-
-        builder.setNegativeButton("Hủy", (dialog, which) -> {
-            stopTimer();
-            dialog.dismiss();
-        });
-
-        AlertDialog dialog = builder.create();
-        dialog.setCanceledOnTouchOutside(false);
-        dialog.show();
-        dialog.setOnDismissListener(d -> stopTimer());
-
+        builder.setNegativeButton("Hủy", (d, w) -> stopTimer());
+        AlertDialog d = builder.create();
+        d.setCanceledOnTouchOutside(false);
+        d.show();
         startOtpCycle(tvOtp, tvTimer);
     }
 
     private void startOtpCycle(TextView tvOtp, TextView tvTimer) {
         String newOtp = String.format("%06d", new Random().nextInt(999999));
         tvOtp.setText(newOtp);
-
         if (otpTimer != null) otpTimer.cancel();
         otpTimer = new CountDownTimer(30000, 1000) {
-            public void onTick(long millisUntilFinished) {
-                tvTimer.setText("Mã đổi sau: " + millisUntilFinished / 1000 + "s");
-            }
-            public void onFinish() {
-                startOtpCycle(tvOtp, tvTimer);
-            }
+            public void onTick(long m) { tvTimer.setText("Đổi sau: " + m / 1000 + "s"); }
+            public void onFinish() { startOtpCycle(tvOtp, tvTimer); }
         }.start();
     }
-
-    private void stopTimer() {
-        if (otpTimer != null) {
-            otpTimer.cancel();
-            otpTimer = null;
-        }
-    }
+    private void stopTimer() { if (otpTimer != null) otpTimer.cancel(); }
 
     private void processTransaction() {
-        if (isInternalTransfer) {
-            performInternalTransaction();
-        } else {
-            performExternalTransaction();
-        }
+        if (isInternalTransfer) performInternalTransaction();
+        else performExternalTransaction();
     }
-
-    // --- CẬP NHẬT: CHUYỂN SANG INVOICE SAU KHI THÀNH CÔNG ---
 
     private void performInternalTransaction() {
         final DocumentReference senderRef = db.collection("accounts").document(myAccountNumber);
@@ -402,45 +383,38 @@ public class TransferActivity extends AppCompatActivity {
         final String content = etContent.getText().toString();
 
         db.runTransaction(transaction -> {
-            Account senderAcc = transaction.get(senderRef).toObject(Account.class);
-            Account receiverAcc = transaction.get(receiverRef).toObject(Account.class);
+            Account sender = transaction.get(senderRef).toObject(Account.class);
+            Account receiver = transaction.get(receiverRef).toObject(Account.class);
+            if (sender == null || receiver == null) throw new FirebaseFirestoreException("Lỗi", FirebaseFirestoreException.Code.ABORTED);
+            if (sender.getBalance() < amount) throw new FirebaseFirestoreException("Hết tiền", FirebaseFirestoreException.Code.ABORTED);
 
-            if (senderAcc == null || receiverAcc == null)
-                throw new FirebaseFirestoreException("Lỗi Data", FirebaseFirestoreException.Code.ABORTED);
-            if (senderAcc.getBalance() < amount)
-                throw new FirebaseFirestoreException("Hết tiền", FirebaseFirestoreException.Code.ABORTED);
+            transaction.update(senderRef, "balance", sender.getBalance() - amount);
+            transaction.update(receiverRef, "balance", receiver.getBalance() + amount);
 
-            transaction.update(senderRef, "balance", senderAcc.getBalance() - amount);
-            transaction.update(receiverRef, "balance", receiverAcc.getBalance() + amount);
-
-            DocumentReference newTransRef = db.collection("transactions").document();
-            Map<String, Object> transData = new HashMap<>();
-            transData.put("senderId", myUid);
-            transData.put("receiverId", receiverUid);
-            transData.put("sourceAccount", myAccountNumber);
-            transData.put("receiverAccount", receiverAcc.getAccountNumber());
-            transData.put("receiverName", receiverName);
-            transData.put("amount", amount);
-            transData.put("content", content);
-            transData.put("bankName", "NOVA BANK");
-            transData.put("timestamp", new Timestamp(new Date()));
-            transData.put("type", "transfer");
-
-            transaction.set(newTransRef, transData);
+            DocumentReference transRef = db.collection("transactions").document();
+            Map<String, Object> data = new HashMap<>();
+            data.put("senderId", myUid);
+            data.put("receiverId", receiverUid);
+            data.put("sourceAccount", myAccountNumber);
+            data.put("receiverAccount", receiver.getAccountNumber());
+            data.put("receiverName", receiverName);
+            data.put("amount", amount);
+            data.put("content", content);
+            data.put("bankName", "NOVA BANK");
+            data.put("timestamp", new Timestamp(new Date()));
+            data.put("type", "transfer");
+            transaction.set(transRef, data);
             return null;
         }).addOnSuccessListener(o -> {
-            // MỞ MÀN HÌNH HÓA ĐƠN
-            Intent intent = new Intent(TransferActivity.this, InvoiceActivity.class);
+            Intent intent = new Intent(this, InvoiceActivity.class);
             intent.putExtra("AMOUNT", amount);
             intent.putExtra("SOURCE", myAccountNumber);
-            // Ghép tên + STK người nhận
             intent.putExtra("RECEIVER", receiverName + " (" + etReceiverAccount.getText().toString() + ")");
             intent.putExtra("CONTENT", content);
             intent.putExtra("TIME", System.currentTimeMillis());
-            intent.putExtra("TRANS_ID", "TRX_INT_" + System.currentTimeMillis()); // Mã giao dịch giả lập
-
+            intent.putExtra("TRANS_ID", "TRX_INT_" + System.currentTimeMillis());
             startActivity(intent);
-            finish(); // Đóng màn hình chuyển tiền
+            finish();
         }).addOnFailureListener(e -> Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
@@ -448,45 +422,38 @@ public class TransferActivity extends AppCompatActivity {
         final DocumentReference senderRef = db.collection("accounts").document(myAccountNumber);
         final double amount = Double.parseDouble(etAmount.getText().toString());
         final String content = etContent.getText().toString();
-        final String targetAccount = etReceiverAccount.getText().toString();
+        final String targetAcc = etReceiverAccount.getText().toString();
 
         db.runTransaction(transaction -> {
-            Account senderAcc = transaction.get(senderRef).toObject(Account.class);
-            if (senderAcc == null)
-                throw new FirebaseFirestoreException("Lỗi Data", FirebaseFirestoreException.Code.ABORTED);
-            if (senderAcc.getBalance() < amount)
-                throw new FirebaseFirestoreException("Hết tiền", FirebaseFirestoreException.Code.ABORTED);
+            Account sender = transaction.get(senderRef).toObject(Account.class);
+            if (sender == null) throw new FirebaseFirestoreException("Lỗi", FirebaseFirestoreException.Code.ABORTED);
+            if (sender.getBalance() < amount) throw new FirebaseFirestoreException("Hết tiền", FirebaseFirestoreException.Code.ABORTED);
 
-            transaction.update(senderRef, "balance", senderAcc.getBalance() - amount);
-
-            DocumentReference newTransRef = db.collection("transactions").document();
-            Map<String, Object> transData = new HashMap<>();
-            transData.put("senderId", myUid);
-            transData.put("receiverId", "EXTERNAL");
-            transData.put("sourceAccount", myAccountNumber);
-            transData.put("receiverAccount", targetAccount);
-            transData.put("receiverName", "Người dùng " + selectedBankName);
-            transData.put("amount", amount);
-            transData.put("content", content);
-            transData.put("bankName", selectedBankName);
-            transData.put("timestamp", new Timestamp(new Date()));
-            transData.put("type", "transfer_external");
-
-            transaction.set(newTransRef, transData);
+            transaction.update(senderRef, "balance", sender.getBalance() - amount);
+            DocumentReference transRef = db.collection("transactions").document();
+            Map<String, Object> data = new HashMap<>();
+            data.put("senderId", myUid);
+            data.put("receiverId", "EXTERNAL");
+            data.put("sourceAccount", myAccountNumber);
+            data.put("receiverAccount", targetAcc);
+            data.put("receiverName", "Người dùng " + selectedBankName);
+            data.put("amount", amount);
+            data.put("content", content);
+            data.put("bankName", selectedBankName);
+            data.put("timestamp", new Timestamp(new Date()));
+            data.put("type", "transfer_external");
+            transaction.set(transRef, data);
             return null;
         }).addOnSuccessListener(o -> {
-            // MỞ MÀN HÌNH HÓA ĐƠN
-            Intent intent = new Intent(TransferActivity.this, InvoiceActivity.class);
+            Intent intent = new Intent(this, InvoiceActivity.class);
             intent.putExtra("AMOUNT", amount);
             intent.putExtra("SOURCE", myAccountNumber);
-            // Ghép STK + Tên Ngân hàng
-            intent.putExtra("RECEIVER", targetAccount + " (" + selectedBankName + ")");
+            intent.putExtra("RECEIVER", targetAcc + " (" + selectedBankName + ")");
             intent.putExtra("CONTENT", content);
             intent.putExtra("TIME", System.currentTimeMillis());
             intent.putExtra("TRANS_ID", "TRX_EXT_" + System.currentTimeMillis());
-
             startActivity(intent);
-            finish(); // Đóng màn hình chuyển tiền
+            finish();
         }).addOnFailureListener(e -> Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 }

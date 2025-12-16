@@ -1,63 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="20dp"
-    android:background="#FAFAFA">
+    android:background="#FFFFFF">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_marginBottom="16dp">
+    <ImageView
+        android:id="@+id/bgTop"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:src="@drawable/login_bg"
+        android:scaleType="centerCrop"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHeight_percent="0.25" />
 
-        <ImageView
-            android:layout_width="45dp"
-            android:layout_height="45dp"
-            android:src="@android:drawable/ic_menu_myplaces"
-            android:background="@drawable/bg_white_rounded"
-            android:padding="5dp"
-            android:layout_marginEnd="12dp"
-            android:contentDescription="Avatar"/>
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Xin chào,"
-                android:textSize="14sp"
-                android:textColor="#757575"/>
-
-            <TextView
-                android:id="@+id/tvWelcome"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Đang tải..."
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:textColor="#000000"/>
-        </LinearLayout>
-
-        <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1"/>
-        <ImageButton
-            android:id="@+id/btnLogout"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@android:drawable/ic_lock_power_off"
-            android:tint="#EF5350"/>
-    </LinearLayout>
+    <View
+        android:id="@+id/bgBottom"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="#FFFFFF"
+        app:layout_constraintTop_toBottomOf="@id/bgTop"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
         android:scrollbars="none">
 
         <LinearLayout
@@ -65,175 +38,513 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <androidx.cardview.widget.CardView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
-                android:elevation="4dp"
-                app:cardCornerRadius="12dp"
-                app:cardBackgroundColor="#FFFFFF"
-                xmlns:app="http://schemas.android.com/apk/res-auto">
+                android:orientation="vertical"
+                android:paddingHorizontal="20dp"
+                android:paddingTop="30dp"
+                android:paddingBottom="10dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="15dp">
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="20dp">
+
+                    <ImageView
+                        android:layout_width="50dp"
+                        android:layout_height="50dp"
+                        android:src="@android:drawable/ic_menu_myplaces"
+                        android:background="@drawable/bg_white_rounded"
+                        android:padding="8dp"
+                        android:layout_marginEnd="12dp"
+                        android:contentDescription="Avatar"/>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Xin chào,"
+                            android:textSize="14sp"
+                            android:textColor="#E0E0E0"/>
+                        <TextView
+                            android:id="@+id/tvWelcome"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Đang tải..."
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            android:textColor="#FFFFFF"/>
+                    </LinearLayout>
+
+                    <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1"/>
+
+                    <ImageButton
+                        android:id="@+id/btnMap"
+                        android:layout_width="35dp"
+                        android:layout_height="35dp"
+                        android:layout_marginEnd="15dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@android:drawable/ic_dialog_map"
+                        app:tint="#FFFFFF"
+                        android:contentDescription="Tìm ATM"/>
+
+                    <ImageButton
+                        android:id="@+id/btnLogout"
+                        android:layout_width="35dp"
+                        android:layout_height="35dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@android:drawable/ic_lock_power_off"
+                        app:tint="#FFFFFF"/>
+                </LinearLayout>
+
+                <androidx.cardview.widget.CardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="8dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    android:layout_marginBottom="10dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginBottom="10dp">
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:layout_marginBottom="10dp">
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="DANH SÁCH TÀI KHOẢN"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:textColor="#165E8D"/>
+                            <ImageButton
+                                android:id="@+id/btnToggleBalance"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:src="@android:drawable/ic_menu_view"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                app:tint="#165E8D"/>
+                        </LinearLayout>
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rvAccounts"
+                            android:layout_width="match_parent"
+                            android:layout_height="130dp"
+                            android:scrollbars="vertical"
+                            android:nestedScrollingEnabled="true"/>
+
+                        <ProgressBar
+                            android:id="@+id/progressBar"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:visibility="gone"/>
+                    </LinearLayout>
+                </androidx.cardview.widget.CardView>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="20dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="40dp">
+
+                <TextView
+                    android:text="Tiện ích thanh toán"
+                    android:textStyle="bold"
+                    android:textSize="16sp"
+                    android:textColor="#165E8D"
+                    android:layout_marginBottom="25dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:weightSum="3"
+                    android:layout_marginBottom="24dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center">
+
+                        <androidx.cardview.widget.CardView
+                            android:layout_width="60dp"
+                            android:layout_height="60dp"
+                            app:cardCornerRadius="15dp"
+                            app:cardElevation="4dp"
+                            app:cardBackgroundColor="#FFFFFF"
+                            android:layout_marginBottom="8dp">
+
+                            <ImageView
+                                android:id="@+id/btnOpenTransfer"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:src="@drawable/img_transfer"
+                                android:padding="12dp"
+                                android:scaleType="fitCenter"
+                                android:background="?attr/selectableItemBackground"/>
+                        </androidx.cardview.widget.CardView>
 
                         <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="DANH SÁCH TÀI KHOẢN"
-                            android:textSize="14sp"
+                            android:text="Chuyển tiền"
+                            android:textSize="12sp"
                             android:textStyle="bold"
-                            android:textColor="#1565C0"/>
-
-                        <ImageButton
-                            android:id="@+id/btnToggleBalance"
-                            android:layout_width="30dp"
-                            android:layout_height="30dp"
-                            android:src="@android:drawable/ic_menu_view"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            app:tint="#757575"/>
+                            android:textColor="#165E8D"
+                            android:gravity="center"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"/>
                     </LinearLayout>
 
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/rvAccounts"
-                        android:layout_width="match_parent"
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:nestedScrollingEnabled="false"/>
+                        android:orientation="vertical"
+                        android:gravity="center">
 
-                    <ProgressBar
-                        android:id="@+id/progressBar"
-                        android:layout_width="wrap_content"
+                        <androidx.cardview.widget.CardView
+                            android:layout_width="60dp"
+                            android:layout_height="60dp"
+                            app:cardCornerRadius="15dp"
+                            app:cardElevation="4dp"
+                            app:cardBackgroundColor="#FFFFFF"
+                            android:layout_marginBottom="8dp">
+
+                            <ImageView
+                                android:id="@+id/btnUtilities"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:src="@drawable/img_bill"
+                                android:padding="12dp"
+                                android:scaleType="fitCenter"
+                                android:background="?attr/selectableItemBackground"/>
+                        </androidx.cardview.widget.CardView>
+
+                        <TextView
+                            android:text="Thanh toán"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="#165E8D"
+                            android:gravity="center"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:visibility="gone"/>
+                        android:orientation="vertical"
+                        android:gravity="center">
+
+                        <androidx.cardview.widget.CardView
+                            android:layout_width="60dp"
+                            android:layout_height="60dp"
+                            app:cardCornerRadius="15dp"
+                            app:cardElevation="4dp"
+                            app:cardBackgroundColor="#FFFFFF"
+                            android:layout_marginBottom="8dp">
+
+                            <ImageView
+                                android:id="@+id/btnDeposit"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:src="@drawable/img_deposit"
+                                android:padding="12dp"
+                                android:scaleType="fitCenter"
+                                android:background="?attr/selectableItemBackground"/>
+                        </androidx.cardview.widget.CardView>
+
+                        <TextView
+                            android:text="Nạp tiền"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="#165E8D"
+                            android:gravity="center"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"/>
+                    </LinearLayout>
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
 
-            <TextView
-                android:text="Dịch vụ ngân hàng"
-                android:textStyle="bold"
-                android:layout_marginBottom="10dp"
-                android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="10dp">
-
-                <Button
-                    android:id="@+id/btnOpenTransfer"
-                    android:layout_width="0dp"
-                    android:layout_height="80dp"
-                    android:layout_weight="1"
-                    android:text="Chuyển tiền"
-                    android:textSize="13sp"
-                    android:backgroundTint="#4CAF50"
-                    android:drawableTop="@android:drawable/ic_menu_send"
-                    android:layout_marginEnd="5dp"/>
-
-                <Button
-                    android:id="@+id/btnScanQrMain"
-                    android:layout_width="0dp"
-                    android:layout_height="80dp"
-                    android:layout_weight="1"
-                    android:text="Quét QR"
-                    android:textSize="13sp"
-                    android:backgroundTint="#FF9800"
-                    android:drawableTop="@android:drawable/ic_menu_camera"
-                    android:layout_marginStart="5dp"/>
-            </LinearLayout>
-
-            <Button
-                android:id="@+id/btnUtilities"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Thanh toán Hóa đơn (Điện/Nước/Vé)"
-                android:backgroundTint="#2196F3"
-                android:layout_marginBottom="10dp"/>
-
-            <Button
-                android:id="@+id/btnSavings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="GỬI TIẾT KIỆM ONLINE"
-                android:backgroundTint="#009688"
-                android:drawableStart="@android:drawable/ic_menu_agenda"
-                android:drawableTint="#FFFFFF"
-                android:padding="12dp"
-                android:layout_marginBottom="10dp"/>
-
-            <Button
-                android:id="@+id/btnLoan"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="ĐĂNG KÝ VAY VỐN"
-                android:backgroundTint="#009688"
-                android:drawableStart="@android:drawable/ic_menu_agenda"
-                android:drawableTint="#FFFFFF"
-                android:padding="12dp"
-                android:layout_marginBottom="10dp"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="10dp">
-
-                <Button
-                    android:id="@+id/btnDeposit"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Nạp tiền"
-                    android:backgroundTint="#673AB7"
-                    android:layout_marginEnd="5dp"/>
+                    android:orientation="horizontal"
+                    android:weightSum="3"
+                    android:layout_marginBottom="24dp">
 
-                <Button
-                    android:id="@+id/btnWithdraw"
-                    android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center">
+
+                        <androidx.cardview.widget.CardView
+                            android:layout_width="60dp"
+                            android:layout_height="60dp"
+                            app:cardCornerRadius="15dp"
+                            app:cardElevation="4dp"
+                            app:cardBackgroundColor="#FFFFFF"
+                            android:layout_marginBottom="8dp">
+
+                            <ImageView
+                                android:id="@+id/btnLoan"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:src="@drawable/img_loan"
+                                android:padding="12dp"
+                                android:scaleType="fitCenter"
+                                android:background="?attr/selectableItemBackground"/>
+                        </androidx.cardview.widget.CardView>
+
+                        <TextView
+                            android:text="Vay vốn"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="#165E8D"
+                            android:gravity="center"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center">
+
+                        <androidx.cardview.widget.CardView
+                            android:layout_width="60dp"
+                            android:layout_height="60dp"
+                            app:cardCornerRadius="15dp"
+                            app:cardElevation="4dp"
+                            app:cardBackgroundColor="#FFFFFF"
+                            android:layout_marginBottom="8dp">
+
+                            <ImageView
+                                android:id="@+id/btnSavings"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:src="@drawable/img_save"
+                                android:padding="12dp"
+                                android:scaleType="fitCenter"
+                                android:background="?attr/selectableItemBackground"/>
+                        </androidx.cardview.widget.CardView>
+
+                        <TextView
+                            android:text="Tiết kiệm"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="#165E8D"
+                            android:gravity="center"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center">
+
+                        <androidx.cardview.widget.CardView
+                            android:layout_width="60dp"
+                            android:layout_height="60dp"
+                            app:cardCornerRadius="15dp"
+                            app:cardElevation="4dp"
+                            app:cardBackgroundColor="#FFFFFF"
+                            android:layout_marginBottom="8dp">
+
+                            <ImageView
+                                android:id="@+id/btnWithdraw"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:src="@drawable/img_withdraw"
+                                android:padding="12dp"
+                                android:scaleType="fitCenter"
+                                android:background="?attr/selectableItemBackground"/>
+                        </androidx.cardview.widget.CardView>
+
+                        <TextView
+                            android:text="Rút tiền"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="#165E8D"
+                            android:gravity="center"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Rút tiền"
-                    android:backgroundTint="#E91E63"
-                    android:layout_marginStart="5dp"/>
+                    android:orientation="horizontal"
+                    android:weightSum="3"
+                    android:layout_marginBottom="30dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center">
+
+                        <androidx.cardview.widget.CardView
+                            android:layout_width="60dp"
+                            android:layout_height="60dp"
+                            app:cardCornerRadius="15dp"
+                            app:cardElevation="4dp"
+                            app:cardBackgroundColor="#FFFFFF"
+                            android:layout_marginBottom="8dp">
+
+                            <ImageView
+                                android:id="@+id/btnMyQr"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:src="@drawable/img_my_qr"
+                                android:padding="12dp"
+                                android:scaleType="fitCenter"
+                                android:background="?attr/selectableItemBackground"/>
+                        </androidx.cardview.widget.CardView>
+
+                        <TextView
+                            android:text="QR của tôi"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="#165E8D"
+                            android:gravity="center"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center">
+
+                        <androidx.cardview.widget.CardView
+                            android:layout_width="60dp"
+                            android:layout_height="60dp"
+                            app:cardCornerRadius="15dp"
+                            app:cardElevation="4dp"
+                            app:cardBackgroundColor="#FFFFFF"
+                            android:layout_marginBottom="8dp">
+
+                            <ImageView
+                                android:id="@+id/btnProfile"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:src="@drawable/img_profile"
+                                android:padding="12dp"
+                                android:scaleType="fitCenter"
+                                android:background="?attr/selectableItemBackground"/>
+                        </androidx.cardview.widget.CardView>
+
+                        <TextView
+                            android:text="Hồ sơ"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="#165E8D"
+                            android:gravity="center"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center">
+
+                        <androidx.cardview.widget.CardView
+                            android:layout_width="60dp"
+                            android:layout_height="60dp"
+                            app:cardCornerRadius="15dp"
+                            app:cardElevation="4dp"
+                            app:cardBackgroundColor="#FFFFFF"
+                            android:layout_marginBottom="8dp">
+
+                            <ImageView
+                                android:id="@+id/btnHistory"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:src="@drawable/img_transaction_history"
+                                android:padding="12dp"
+                                android:scaleType="fitCenter"
+                                android:background="?attr/selectableItemBackground"/>
+                        </androidx.cardview.widget.CardView>
+
+                        <TextView
+                            android:text="Lịch sử GD"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="#165E8D"
+                            android:gravity="center"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="80dp"
+                        android:layout_height="80dp"
+                        app:cardCornerRadius="40dp"
+                        app:cardElevation="8dp"
+                        app:cardBackgroundColor="#165E8D"> <ImageButton
+                        android:id="@+id/btnScanQrMain"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@android:drawable/ic_menu_camera"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:scaleType="centerInside"
+                        app:tint="#FFFFFF"
+                        android:padding="20dp"/>
+                    </androidx.cardview.widget.CardView>
+
+                    <TextView
+                        android:text="Quét mã QR"
+                        android:textStyle="bold"
+                        android:textColor="#165E8D"
+                        android:layout_marginTop="10dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"/>
+                </LinearLayout>
+
             </LinearLayout>
-
-            <Button
-                android:id="@+id/btnMyQr"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="MÃ QR CỦA TÔI"
-                android:backgroundTint="#3F51B5"
-                android:layout_marginBottom="10dp"/>
-
-            <Button
-                android:id="@+id/btnProfile"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="HỒ SƠ CÁ NHÂN"
-                android:backgroundTint="#607D8B"
-                android:layout_marginBottom="10dp"/>
-
-            <Button
-                android:id="@+id/btnHistory"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="LỊCH SỬ GIAO DỊCH"
-                android:backgroundTint="#795548"
-                android:layout_marginBottom="24dp"/>
-
         </LinearLayout>
     </ScrollView>
-</LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

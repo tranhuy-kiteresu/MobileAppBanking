@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_white_rounded"
+    android:padding="24dp"
+    android:gravity="center_horizontal">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Xác thực giao dịch"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:textColor="#165E8D"
+        android:layout_marginBottom="8dp"/>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Vui lòng nhập mã PIN 6 số"
+        android:textSize="14sp"
+        android:textColor="#757575"
+        android:layout_marginBottom="30dp"/>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="40dp">
+
+        <View android:id="@+id/dot1" android:layout_width="16dp" android:layout_height="16dp" android:background="@drawable/bg_dot_off" android:layout_margin="8dp"/>
+        <View android:id="@+id/dot2" android:layout_width="16dp" android:layout_height="16dp" android:background="@drawable/bg_dot_off" android:layout_margin="8dp"/>
+        <View android:id="@+id/dot3" android:layout_width="16dp" android:layout_height="16dp" android:background="@drawable/bg_dot_off" android:layout_margin="8dp"/>
+        <View android:id="@+id/dot4" android:layout_width="16dp" android:layout_height="16dp" android:background="@drawable/bg_dot_off" android:layout_margin="8dp"/>
+        <View android:id="@+id/dot5" android:layout_width="16dp" android:layout_height="16dp" android:background="@drawable/bg_dot_off" android:layout_margin="8dp"/>
+        <View android:id="@+id/dot6" android:layout_width="16dp" android:layout_height="16dp" android:background="@drawable/bg_dot_off" android:layout_margin="8dp"/>
+    </LinearLayout>
+
+    <GridLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:columnCount="3"
+        android:rowCount="4"
+        android:useDefaultMargins="true">
+
+        <TextView style="@style/PinKeyStyle" android:id="@+id/btn1" android:text="1"/>
+        <TextView style="@style/PinKeyStyle" android:id="@+id/btn2" android:text="2"/>
+        <TextView style="@style/PinKeyStyle" android:id="@+id/btn3" android:text="3"/>
+
+        <TextView style="@style/PinKeyStyle" android:id="@+id/btn4" android:text="4"/>
+        <TextView style="@style/PinKeyStyle" android:id="@+id/btn5" android:text="5"/>
+        <TextView style="@style/PinKeyStyle" android:id="@+id/btn6" android:text="6"/>
+
+        <TextView style="@style/PinKeyStyle" android:id="@+id/btn7" android:text="7"/>
+        <TextView style="@style/PinKeyStyle" android:id="@+id/btn8" android:text="8"/>
+        <TextView style="@style/PinKeyStyle" android:id="@+id/btn9" android:text="9"/>
+
+        <TextView style="@style/PinKeyStyle" android:visibility="invisible"/> <TextView style="@style/PinKeyStyle" android:id="@+id/btn0" android:text="0"/>
+        <ImageButton
+            android:id="@+id/btnDelete"
+            android:layout_width="70dp"
+            android:layout_height="70dp"
+            android:layout_margin="10dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_input_delete"
+            android:tint="#555"
+            android:scaleType="centerInside"/>
+    </GridLayout>
+
+    <Button
+        android:id="@+id/btnCancelPin"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Hủy bỏ"
+        android:textColor="#F44336"
+        android:background="@android:color/transparent"
+        android:layout_marginTop="20dp"
+        style="?attr/borderlessButtonStyle"/>
+
+</LinearLayout>
