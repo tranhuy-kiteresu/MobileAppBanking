@@ -16,15 +16,14 @@
         <ImageView
             android:layout_width="80dp"
             android:layout_height="80dp"
-            android:src="@android:drawable/checkbox_on_background"
-            app:tint="#4CAF50"
+            android:src="@drawable/img_success"
             android:layout_marginBottom="16dp"/>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Giao dịch thành công!"
-            android:textColor="#4CAF50"
+            android:textColor="#1565C0"
             android:textSize="22sp"
             android:textStyle="bold"
             android:layout_marginBottom="24dp"/>
@@ -68,7 +67,7 @@
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="12dp">
                     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Phí giao dịch" android:textColor="#757575"/>
-                    <TextView android:id="@+id/tvFee" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Miễn phí" android:textColor="#4CAF50" android:textStyle="bold"/>
+                    <TextView android:id="@+id/tvFee" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Miễn phí" android:textColor="#1565C0" android:textStyle="bold"/>
                 </LinearLayout>
 
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="12dp">

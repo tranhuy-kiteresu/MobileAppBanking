@@ -54,7 +54,7 @@ public class InvoiceActivity extends AppCompatActivity {
             tvFee.setTextColor(Color.parseColor("#757575")); // Màu xám thường
         } else {
             tvFee.setText("Miễn phí");
-            tvFee.setTextColor(Color.parseColor("#4CAF50")); // Màu xanh lá
+            tvFee.setTextColor(Color.parseColor("#1565C0")); // Màu xanh lá
         }
 
         tvSource.setText(source);

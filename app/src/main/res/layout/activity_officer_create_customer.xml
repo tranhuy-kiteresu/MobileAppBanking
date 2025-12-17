@@ -87,7 +87,7 @@
             android:layout_width="match_parent"
             android:layout_height="60dp"
             android:text="TẠO TÀI KHOẢN"
-            android:backgroundTint="#4CAF50"
+            android:backgroundTint="#1976D2"
             android:layout_marginTop="20dp"/>
 
         <ProgressBar

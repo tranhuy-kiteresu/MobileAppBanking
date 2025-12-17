@@ -96,7 +96,7 @@
         android:layout_height="wrap_content"
         android:text="XÁC NHẬN RÚT TIỀN"
         android:layout_marginTop="30dp"
-        android:backgroundTint="#F57C00"
+        android:backgroundTint="#1565C0"
         android:padding="12dp"
         android:textSize="16sp"
         android:textStyle="bold"/>

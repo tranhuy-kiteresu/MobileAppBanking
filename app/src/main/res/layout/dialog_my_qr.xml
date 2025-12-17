@@ -34,6 +34,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="STK: Đang tải..."
+        android:textStyle="bold"
         android:textSize="16sp"
         android:layout_marginTop="20dp"/>
 
@@ -41,6 +42,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Quét mã để chuyển tiền cho tôi"
+        android:textStyle="bold"
         android:textSize="14sp"
         android:textColor="#757575"
         android:layout_marginTop="8dp"/>
@@ -51,6 +53,6 @@
         android:layout_height="wrap_content"
         android:text="ĐÓNG"
         android:layout_marginTop="24dp"
-        android:backgroundTint="#757575"/>
+        android:backgroundTint="#1565C0"/>
 
 </LinearLayout>

@@ -49,7 +49,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
                     android:layout_marginBottom="15dp"
-                    android:background="@android:drawable/btn_dropdown"
+                    android:background="@drawable/bg_spinner_custom"
+                    android:paddingStart="15dp"
+                    android:paddingEnd="40dp"
                     android:spinnerMode="dropdown" />
 
                 <TextView
@@ -65,7 +67,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
                     android:layout_marginBottom="15dp"
-                    android:background="@android:drawable/btn_dropdown"
+                    android:background="@drawable/bg_spinner_custom"
+                    android:paddingStart="15dp"
+                    android:paddingEnd="40dp"
                     android:spinnerMode="dropdown" />
 
                 <TextView
@@ -81,7 +85,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
                     android:layout_marginBottom="20dp"
-                    android:background="#EEEEEE"
+                    android:background="#FFFFFF"
                     android:hint="VD: EVN-112233"
                     android:inputType="textCapCharacters"
                     android:paddingStart="15dp"

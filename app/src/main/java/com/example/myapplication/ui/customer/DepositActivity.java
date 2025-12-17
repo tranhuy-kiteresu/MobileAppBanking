@@ -3,8 +3,12 @@ package com.example.myapplication.ui.customer;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -20,6 +24,7 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -28,12 +33,17 @@ public class DepositActivity extends AppCompatActivity {
 
     private EditText etDepositAmount;
     private Button btnConfirmDeposit;
+    private Spinner spnPaymentMethod; // [MỚI] Khai báo Spinner
 
     private FirebaseFirestore db;
     private String myUid;
     private String myAccountNumber;
     private double currentDepositAmount = 0;
 
+    // Biến lưu phương thức đang chọn
+    private String selectedMethod = "VNPAY";
+
+    // Launcher nhận kết quả từ màn hình Web thanh toán
     ActivityResultLauncher<Intent> paymentLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
@@ -42,7 +52,7 @@ public class DepositActivity extends AppCompatActivity {
                     if ("SUCCESS".equals(status)) {
                         processDepositToFirebase(currentDepositAmount);
                     } else {
-                        Toast.makeText(this, "Giao dịch không thành công", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "Giao dịch không thành công hoặc bị hủy", Toast.LENGTH_SHORT).show();
                     }
                 }
             });
@@ -62,12 +72,51 @@ public class DepositActivity extends AppCompatActivity {
             return;
         }
 
+        initViews();
+        setupSpinner(); // [MỚI] Cài đặt dữ liệu cho Spinner
+        setupEvents();
+    }
+
+    private void initViews() {
         etDepositAmount = findViewById(R.id.etDepositAmount);
         btnConfirmDeposit = findViewById(R.id.btnConfirmDeposit);
+        spnPaymentMethod = findViewById(R.id.spnPaymentMethod);
+    }
 
-        btnConfirmDeposit.setText("THANH TOÁN QUA VNPAY");
-        btnConfirmDeposit.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(android.R.color.holo_blue_dark)));
+    // [MỚI] Hàm cài đặt Spinner
+    private void setupSpinner() {
+        ArrayList<String> methods = new ArrayList<>();
+        methods.add("Cổng thanh toán VNPAY-QR");
+        methods.add("Thẻ Visa / MasterCard (Stripe)"); // Để sẵn cho tương lai
+        // methods.add("Ví MoMo");
 
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, methods);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spnPaymentMethod.setAdapter(adapter);
+
+        // Bắt sự kiện khi chọn item trong Spinner
+        spnPaymentMethod.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (position == 0) {
+                    selectedMethod = "VNPAY";
+                    btnConfirmDeposit.setText("THANH TOÁN QUA VNPAY");
+                    btnConfirmDeposit.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(android.R.color.holo_blue_dark)));
+                } else if (position == 1) {
+                    selectedMethod = "STRIPE";
+                    btnConfirmDeposit.setText("THANH TOÁN QUA STRIPE");
+                    btnConfirmDeposit.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(android.R.color.holo_purple)));
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+                selectedMethod = "VNPAY";
+            }
+        });
+    }
+
+    private void setupEvents() {
         btnConfirmDeposit.setOnClickListener(v -> handleDepositClick());
     }
 
@@ -91,6 +140,16 @@ public class DepositActivity extends AppCompatActivity {
             return;
         }
 
+        // Kiểm tra phương thức thanh toán
+        if ("VNPAY".equals(selectedMethod)) {
+            processVnPayPayment();
+        } else if ("STRIPE".equals(selectedMethod)) {
+            Toast.makeText(this, "Tính năng Stripe đang bảo trì. Vui lòng dùng VNPAY.", Toast.LENGTH_SHORT).show();
+            // Sau này bạn code logic Stripe ở đây
+        }
+    }
+
+    private void processVnPayPayment() {
         try {
             String paymentUrl = VnPayHelper.createPaymentUrl(
                     String.valueOf((int) currentDepositAmount),
@@ -102,7 +161,7 @@ public class DepositActivity extends AppCompatActivity {
             paymentLauncher.launch(intent);
 
         } catch (Exception e) {
-            Toast.makeText(this, "Lỗi tạo URL: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Lỗi tạo URL VNPAY: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -124,7 +183,7 @@ public class DepositActivity extends AppCompatActivity {
                 .addOnFailureListener(e -> Toast.makeText(this, "Lỗi tải tài khoản: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
-    // --- CẬP NHẬT: CHUYỂN SANG INVOICE SAU KHI NẠP TIỀN THÀNH CÔNG ---
+    // --- XỬ LÝ CỘNG TIỀN VÀO FIREBASE SAU KHI THANH TOÁN THÀNH CÔNG ---
 
     private void processDepositToFirebase(double amount) {
         btnConfirmDeposit.setEnabled(false);
@@ -143,14 +202,14 @@ public class DepositActivity extends AppCompatActivity {
 
             DocumentReference newTransRef = db.collection("transactions").document();
             Map<String, Object> transData = new HashMap<>();
-            transData.put("senderId", "VNPAY_GATEWAY");
+            transData.put("senderId", "GATEWAY_" + selectedMethod); // Lưu rõ nguồn nạp
             transData.put("receiverId", myUid);
-            transData.put("sourceAccount", "VNPAY");
+            transData.put("sourceAccount", selectedMethod);
             transData.put("receiverAccount", myAccountNumber);
             transData.put("receiverName", "Bạn");
             transData.put("amount", amount);
-            transData.put("content", "Nạp tiền online qua VNPAY");
-            transData.put("bankName", "VNPay Gateway");
+            transData.put("content", "Nạp tiền online qua " + selectedMethod);
+            transData.put("bankName", selectedMethod + " Gateway");
             transData.put("timestamp", new Timestamp(new Date()));
             transData.put("type", "deposit");
 
@@ -160,9 +219,9 @@ public class DepositActivity extends AppCompatActivity {
             // MỞ MÀN HÌNH HÓA ĐƠN
             Intent intent = new Intent(DepositActivity.this, InvoiceActivity.class);
             intent.putExtra("AMOUNT", amount);
-            intent.putExtra("SOURCE", "Cổng thanh toán VNPAY");
+            intent.putExtra("SOURCE", "Cổng thanh toán " + selectedMethod);
             intent.putExtra("RECEIVER", "Tài khoản của bạn (" + myAccountNumber + ")");
-            intent.putExtra("CONTENT", "Nạp tiền online từ thẻ ATM nội địa");
+            intent.putExtra("CONTENT", "Nạp tiền online thành công");
             intent.putExtra("TIME", System.currentTimeMillis());
             intent.putExtra("TRANS_ID", "TRX_DEP_" + System.currentTimeMillis());
 
@@ -171,7 +230,7 @@ public class DepositActivity extends AppCompatActivity {
         }).addOnFailureListener(e -> {
             Toast.makeText(this, "Lỗi hệ thống: " + e.getMessage(), Toast.LENGTH_LONG).show();
             btnConfirmDeposit.setEnabled(true);
-            btnConfirmDeposit.setText("THANH TOÁN QUA VNPAY");
+            btnConfirmDeposit.setText("THỬ LẠI");
         });
     }
 }

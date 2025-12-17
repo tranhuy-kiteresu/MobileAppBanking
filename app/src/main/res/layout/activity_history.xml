@@ -13,7 +13,7 @@
         android:textStyle="bold"
         android:gravity="center"
         android:padding="16dp"
-        android:background="#FFFFFF"
+        android:background="#1565C0"
         android:elevation="2dp"/>
 
     <ProgressBar

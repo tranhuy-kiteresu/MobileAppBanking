@@ -3,6 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    xmlns:tools="http://schemas.android.com/tools"
     android:background="#F2F4F8"
     android:fillViewport="true">
 
@@ -38,6 +39,9 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:visibility="visible">
+<!--            tools:visibility="gone">-->
+
+
 
             <TextView
                 android:text="Tài khoản nguồn"
@@ -194,7 +198,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:padding="16dp">
-                    <TextView android:text="Số tiền chuyển (VND)" android:textSize="12sp" android:textColor="#9E9E9E" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                    <TextView android:text="Số tiền chuyển (VND)" android:textSize="12sp" android:textColor="#165E8D" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                     <EditText
                         android:id="@+id/etAmount"
                         android:layout_width="match_parent"
@@ -207,7 +211,7 @@
                         android:textStyle="bold"
                         android:paddingVertical="10dp"/>
                     <View android:background="#E0E0E0" android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginBottom="15dp"/>
-                    <TextView android:text="Nội dung" android:textSize="12sp" android:textColor="#9E9E9E" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                    <TextView android:text="Nội dung" android:textSize="12sp" android:textColor="#165E8D" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                     <EditText
                         android:id="@+id/etContent"
                         android:layout_width="match_parent"
@@ -236,6 +240,9 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:visibility="gone">
+<!--            tools:visibility="visible">-->
+
+
 
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
@@ -289,12 +296,12 @@
 
                         <TableRow android:layout_marginBottom="12dp">
                             <TextView android:text="Số tiền" android:textColor="#757575" android:layout_gravity="center_vertical"/>
-                            <TextView android:id="@+id/tvRevAmount" android:text="..." android:textSize="20sp" android:textStyle="bold" android:textColor="#D32F2F" android:gravity="end"/>
+                            <TextView android:id="@+id/tvRevAmount" android:text="..." android:textSize="20sp" android:textStyle="bold" android:textColor="#000000" android:gravity="end"/>
                         </TableRow>
 
                         <TableRow android:layout_marginBottom="12dp">
                             <TextView android:text="Phí giao dịch" android:textColor="#757575"/>
-                            <TextView android:text="Miễn phí" android:textStyle="bold" android:textColor="#4CAF50" android:gravity="end"/>
+                            <TextView android:text="Miễn phí" android:textStyle="bold" android:textColor="#1976D2" android:gravity="end"/>
                         </TableRow>
 
                         <View android:background="#DDD" android:layout_height="1dp" android:layout_marginBottom="12dp"/>
@@ -330,7 +337,7 @@
                     android:layout_height="55dp"
                     android:text="XÁC THỰC"
                     android:textColor="#FFF"
-                    android:backgroundTint="#4CAF50"
+                    android:backgroundTint="#1976D2"
                     android:layout_marginStart="8dp"/>
             </LinearLayout>
         </LinearLayout>
