@@ -235,7 +235,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
-                                android:text="Duyệt eKYC"
+                                android:text="Duyệt Yêu Cầu"
                                 android:textStyle="bold"
                                 android:textColor="#333"
                                 android:textSize="13sp"/>

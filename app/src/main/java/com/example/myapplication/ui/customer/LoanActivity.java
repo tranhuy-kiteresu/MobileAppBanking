@@ -4,6 +4,7 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -33,6 +34,9 @@ public class LoanActivity extends AppCompatActivity {
     private String uid;
     private Account checkingAccount;
 
+    private TextView headerTitle;
+
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -47,6 +51,8 @@ public class LoanActivity extends AppCompatActivity {
 
         rvLoans = findViewById(R.id.rvSavings); // ID chung
         btnRegisterLoan = findViewById(R.id.btnOpenSavings); // ID chung
+        headerTitle = findViewById(R.id.header_title); // ID riêng
+        headerTitle.setText("TÀI KHOẢN VAY");
         btnRegisterLoan.setText("ĐĂNG KÝ VAY MỚI");
 
         loanList = new ArrayList<>();

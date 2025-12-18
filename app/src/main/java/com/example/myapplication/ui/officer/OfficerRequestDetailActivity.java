@@ -15,6 +15,7 @@ import com.example.myapplication.model.Account;
 import com.example.myapplication.model.Request;
 import com.example.myapplication.model.Transaction;
 import com.example.myapplication.utils.MoneyUtils;
+import com.example.myapplication.utils.PhoneUtils; // [MỚI] Import để format SĐT
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.FirebaseFirestore;
 
@@ -82,6 +83,12 @@ public class OfficerRequestDetailActivity extends AppCompatActivity {
 
         // 1. Hiển thị thông tin chung
         tvName.setText("Người gửi: " + (currentRequest.getUserName() != null ? currentRequest.getUserName() : "Khách hàng"));
+
+        // [MỚI] Hiển thị cả SĐT của người gửi nếu có (để officer gọi xác nhận)
+        if (currentRequest.getUserPhone() != null) {
+            addDetailRow("SĐT Liên hệ:", PhoneUtils.formatToDisplay(currentRequest.getUserPhone()));
+        }
+
         if (currentRequest.getCreatedAt() != null) {
             SimpleDateFormat sdf = new SimpleDateFormat("HH:mm dd/MM/yyyy", Locale.getDefault());
             tvTime.setText("Thời gian gửi: " + sdf.format(currentRequest.getCreatedAt().toDate()));
@@ -91,8 +98,6 @@ public class OfficerRequestDetailActivity extends AppCompatActivity {
         if (!"pending".equals(currentRequest.getStatus())) {
             layoutActions.setVisibility(View.GONE);
             btnBack.setVisibility(View.VISIBLE);
-
-            // Thêm dòng thông báo trạng thái
             addDetailRow("TRẠNG THÁI:", currentRequest.getStatus().toUpperCase());
         }
 
@@ -109,9 +114,39 @@ public class OfficerRequestDetailActivity extends AppCompatActivity {
 
         } else if ("PROFILE_UPDATE".equals(currentRequest.getType())) {
             addDetailRow("LOẠI YÊU CẦU:", "CẬP NHẬT HỒ SƠ");
-            if (data.containsKey("currentAddress")) addDetailRow("Địa chỉ mới:", String.valueOf(data.get("currentAddress")));
-            if (data.containsKey("jobTitle")) addDetailRow("Nghề nghiệp mới:", String.valueOf(data.get("jobTitle")));
-            if (data.containsKey("monthlyIncome")) addDetailRow("Thu nhập mới:", MoneyUtils.formatVND(Double.parseDouble(String.valueOf(data.get("monthlyIncome")))));
+
+            // [ĐÃ SỬA] Duyệt qua Map để hiển thị TẤT CẢ thay đổi
+            for (Map.Entry<String, Object> entry : data.entrySet()) {
+                String key = entry.getKey();
+                String value = String.valueOf(entry.getValue());
+
+                switch (key) {
+                    case "phoneNumber":
+                        addDetailRow("➤ SĐT Mới:", PhoneUtils.formatToDisplay(value));
+                        break;
+                    case "permanentAddress":
+                        addDetailRow("➤ Hộ khẩu TT Mới:", value);
+                        break;
+                    case "currentAddress":
+                        addDetailRow("➤ Chỗ ở Mới:", value);
+                        break;
+                    case "jobTitle":
+                        addDetailRow("➤ Nghề nghiệp Mới:", value);
+                        break;
+                    case "monthlyIncome":
+                        try {
+                            String money = MoneyUtils.formatVND(Double.parseDouble(value));
+                            addDetailRow("➤ Thu nhập Mới:", money);
+                        } catch (Exception e) {
+                            addDetailRow("➤ Thu nhập Mới:", value);
+                        }
+                        break;
+                    // Bỏ qua các trường không cần hiển thị (nếu có)
+                    default:
+                        // addDetailRow("➤ " + key + ":", value); // Bỏ comment nếu muốn hiện cả key lạ
+                        break;
+                }
+            }
         }
     }
 
@@ -121,6 +156,8 @@ public class OfficerRequestDetailActivity extends AppCompatActivity {
         tv.setText(label + " " + value);
         tv.setTextSize(16);
         tv.setPadding(0, 10, 0, 10);
+        // Tự động xuống dòng nếu text quá dài
+        tv.setSingleLine(false);
         layoutContent.addView(tv);
     }
 
@@ -181,12 +218,8 @@ public class OfficerRequestDetailActivity extends AppCompatActivity {
         db.runBatch(batch -> {
             // 1. Tạo sổ vay mới
             batch.set(db.collection("accounts").document(loanAccNum), loanAccount);
-            // 2. Cộng tiền vào TK chính của khách (Phải lấy snapshot trước để biết số dư cũ, ở đây ta dùng FieldValue.increment cho nhanh)
-            // Lưu ý: FieldValue.increment không dùng được trong batch.update nếu document chưa biết chắc chắn
-            // Nên cách an toàn nhất là đọc balance cũ trước rồi cộng. Nhưng để đơn giản, ta giả định officer đã check.
-            // *Cách tốt nhất: Dùng transaction thay vì batch, nhưng code sẽ dài. Ở đây ta update trạng thái request trước.*
 
-            // Để đơn giản cho đồ án: Ta update Request thành APPROVED
+            // 2. Update trạng thái request
             batch.update(db.collection("requests").document(requestId), "status", "approved");
             batch.update(db.collection("requests").document(requestId), "processedAt", now);
 
@@ -194,7 +227,7 @@ public class OfficerRequestDetailActivity extends AppCompatActivity {
             batch.set(db.collection("transactions").document(transId), trans);
 
         }).addOnSuccessListener(aVoid -> {
-            // Sau khi batch thành công, ta cộng tiền riêng (để tránh lỗi transaction phức tạp)
+            // Sau khi batch thành công, ta cộng tiền riêng
             db.collection("accounts").document(disbursementAccountNum)
                     .get().addOnSuccessListener(snap -> {
                         if (snap.exists()) {

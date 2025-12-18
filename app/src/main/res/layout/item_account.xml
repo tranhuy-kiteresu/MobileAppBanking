@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="8dp"
@@ -24,15 +25,16 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="CHECKING ACCOUNT"
+                tools:text="SỔ TIẾT KIỆM"
                 android:textStyle="bold"
+                android:textSize="14sp"
                 android:textColor="#3F51B5"/>
 
             <TextView
                 android:id="@+id/tvAccountNumber"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="1029384756"
+                tools:text="TK: 1029384756"
                 android:textColor="#757575"
                 android:textSize="12sp"/>
         </LinearLayout>
@@ -41,8 +43,8 @@
             android:id="@+id/tvBalance"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="5,000,000 VND"
-            android:textSize="24sp"
+            tools:text="5,000,000 VND"
+            android:textSize="22sp"
             android:textStyle="bold"
             android:textColor="#000000"
             android:layout_marginTop="8dp"/>
@@ -51,18 +53,18 @@
             android:id="@+id/tvExtraInfo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Lãi suất: 5.5% - Đáo hạn: 12/12/2026"
-            android:textColor="#009688"
-            android:textStyle="italic"
-            android:layout_marginTop="4dp"
+            tools:text="Lãi suất: 5.5%\nLãi dự kiến: 500.000đ\nĐáo hạn: 12/12/2026"
+            android:textColor="#555555"
+            android:layout_marginTop="6dp"
+            android:lineSpacingExtra="4dp"
             android:visibility="gone"/>
 
         <Button
-            android:id="@+id/btnSettle"
+            android:id="@+id/btnAction"
             android:layout_width="match_parent"
-            android:layout_height="40dp"
-            android:text="TẤT TOÁN SỔ NÀY"
-            android:textSize="12sp"
+            android:layout_height="45dp"
+            tools:text="HÀNH ĐỘNG"
+            android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="#FFFFFF"
             android:backgroundTint="#FF5722"

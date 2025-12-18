@@ -20,6 +20,16 @@
             android:textStyle="bold"
             android:textColor="#2E7D32"
             android:gravity="center"
+            android:layout_marginBottom="5dp"/>
+
+        <TextView
+            android:id="@+id/tvKycStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Trạng thái: Đang tải..."
+            android:gravity="center"
+            android:textStyle="italic"
+            android:textColor="#FF9800"
             android:layout_marginBottom="20dp"/>
 
         <TextView
@@ -28,6 +38,18 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"/>
 
+        <TextView
+            android:layout_marginTop="5dp"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+        <EditText
+            android:id="@+id/etEmail"
+            android:hint="Email"
+            android:enabled="false"
+            android:background="#E0E0E0"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="12dp"/>
+
         <EditText
             android:id="@+id/etFullName"
             android:hint="Họ và tên"
@@ -35,7 +57,7 @@
             android:background="#E0E0E0"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="12dp" android:layout_marginTop="5dp"/>
+            android:padding="12dp" android:layout_marginTop="10dp"/>
 
         <EditText
             android:id="@+id/etIdentityNumber"
@@ -72,8 +94,33 @@
             android:layout_height="wrap_content"/>
 
         <TextView
+            android:text="Số điện thoại:"
+            android:layout_marginTop="10dp"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+        <EditText
+            android:id="@+id/etPhoneNumber"
+            android:hint="Số điện thoại"
+            android:background="@android:color/white"
+            android:inputType="phone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="12dp"/>
+
+        <TextView
+            android:text="Hộ khẩu thường trú:"
+            android:layout_marginTop="10dp"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+        <EditText
+            android:id="@+id/etPermanentAddress"
+            android:hint="Nhập hộ khẩu thường trú..."
+            android:background="@android:color/white"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="12dp"/>
+
+        <TextView
             android:text="Chỗ ở hiện tại:"
-            android:layout_marginTop="5dp"
+            android:layout_marginTop="10dp"
             android:layout_width="wrap_content" android:layout_height="wrap_content"/>
         <EditText
             android:id="@+id/etCurrentAddress"
@@ -135,7 +182,15 @@
             android:backgroundTint="#2E7D32"
             android:textStyle="bold"
             android:layout_marginTop="30dp"
-            android:layout_marginBottom="20dp"/>
+            android:layout_marginBottom="5dp"/>
+
+        <TextView
+            android:text="*Lưu ý: Để thay đổi thông tin định danh (Email, Tên, CCCD), vui lòng đến quầy giao dịch."
+            android:textSize="12sp"
+            android:gravity="center"
+            android:layout_marginBottom="20dp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
 
     </LinearLayout>
 </ScrollView>

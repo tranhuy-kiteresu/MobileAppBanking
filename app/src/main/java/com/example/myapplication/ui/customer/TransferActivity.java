@@ -391,8 +391,13 @@ public class TransferActivity extends AppCompatActivity implements PinConfirmDia
             transaction.update(senderRef, "balance", sender.getBalance() - amount);
             transaction.update(receiverRef, "balance", receiver.getBalance() + amount);
 
+            // [EDIT START] Lấy ID thực tế từ Document Reference
             DocumentReference transRef = db.collection("transactions").document();
+            String realTransId = transRef.getId(); // <--- LẤY ID TẠI ĐÂY
+            // [EDIT END]
+
             Map<String, Object> data = new HashMap<>();
+            data.put("transactionId", realTransId); // <--- THÊM FIELD NÀY VÀO DB
             data.put("senderId", myUid);
             data.put("receiverId", receiverUid);
             data.put("sourceAccount", myAccountNumber);
@@ -404,15 +409,20 @@ public class TransferActivity extends AppCompatActivity implements PinConfirmDia
             data.put("timestamp", new Timestamp(new Date()));
             data.put("type", "transfer");
             transaction.set(transRef, data);
-            return null;
-        }).addOnSuccessListener(o -> {
+
+            return realTransId; // Trả về ID để dùng ở đoạn success (Optional, nhưng ở đây mình dùng biến local cũng được)
+        }).addOnSuccessListener(realTransId -> { // Nhận ID từ return
             Intent intent = new Intent(this, InvoiceActivity.class);
             intent.putExtra("AMOUNT", amount);
             intent.putExtra("SOURCE", myAccountNumber);
             intent.putExtra("RECEIVER", receiverName + " (" + etReceiverAccount.getText().toString() + ")");
             intent.putExtra("CONTENT", content);
             intent.putExtra("TIME", System.currentTimeMillis());
-            intent.putExtra("TRANS_ID", "TRX_INT_" + System.currentTimeMillis());
+
+            // [EDIT START] Dùng ID thực tế gửi sang hóa đơn
+            intent.putExtra("TRANS_ID", (String) realTransId);
+            // [EDIT END]
+
             startActivity(intent);
             finish();
         }).addOnFailureListener(e -> Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show());
@@ -430,8 +440,14 @@ public class TransferActivity extends AppCompatActivity implements PinConfirmDia
             if (sender.getBalance() < amount) throw new FirebaseFirestoreException("Hết tiền", FirebaseFirestoreException.Code.ABORTED);
 
             transaction.update(senderRef, "balance", sender.getBalance() - amount);
+
+            // [EDIT START] Lấy ID thực tế
             DocumentReference transRef = db.collection("transactions").document();
+            String realTransId = transRef.getId(); // <--- LẤY ID TẠI ĐÂY
+            // [EDIT END]
+
             Map<String, Object> data = new HashMap<>();
+            data.put("transactionId", realTransId); // <--- THÊM FIELD NÀY
             data.put("senderId", myUid);
             data.put("receiverId", "EXTERNAL");
             data.put("sourceAccount", myAccountNumber);
@@ -443,15 +459,20 @@ public class TransferActivity extends AppCompatActivity implements PinConfirmDia
             data.put("timestamp", new Timestamp(new Date()));
             data.put("type", "transfer_external");
             transaction.set(transRef, data);
-            return null;
-        }).addOnSuccessListener(o -> {
+
+            return realTransId; // Trả về ID
+        }).addOnSuccessListener(realTransId -> {
             Intent intent = new Intent(this, InvoiceActivity.class);
             intent.putExtra("AMOUNT", amount);
             intent.putExtra("SOURCE", myAccountNumber);
             intent.putExtra("RECEIVER", targetAcc + " (" + selectedBankName + ")");
             intent.putExtra("CONTENT", content);
             intent.putExtra("TIME", System.currentTimeMillis());
-            intent.putExtra("TRANS_ID", "TRX_EXT_" + System.currentTimeMillis());
+
+            // [EDIT START] Dùng ID thực tế
+            intent.putExtra("TRANS_ID", (String) realTransId);
+            // [EDIT END]
+
             startActivity(intent);
             finish();
         }).addOnFailureListener(e -> Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show());

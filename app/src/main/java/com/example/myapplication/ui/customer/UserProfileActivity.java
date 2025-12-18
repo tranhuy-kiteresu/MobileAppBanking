@@ -6,13 +6,14 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.myapplication.R;
 import com.example.myapplication.model.Request;
 import com.example.myapplication.model.User;
-import com.example.myapplication.utils.PhoneUtils; // [MỚI] Import Utils
+import com.example.myapplication.utils.PhoneUtils;
 import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuth;
@@ -25,12 +26,18 @@ import java.util.UUID;
 
 public class UserProfileActivity extends AppCompatActivity {
 
-    // Views
-    private EditText etName, etId, etDob, etGender, etPhone; // Thêm etPhone
-    private EditText etAddress, etJob, etIncome;
+    // --- Views ---
+    // Nhóm định danh (Chỉ xem)
+    private EditText etName, etId, etDob, etGender, etEmail;
+
+    // Nhóm liên hệ & Công việc (Sửa được)
+    private EditText etPhone, etPermanentAddress, etCurrentAddress;
+    private EditText etJob, etIncome;
+
+    private TextView tvKycStatus;
     private Button btnChangePass, btnChangePin, btnRequestUpdate;
 
-    // Data
+    // --- Data ---
     private FirebaseFirestore db;
     private FirebaseAuth mAuth;
     private User currentUserModel;
@@ -52,19 +59,22 @@ public class UserProfileActivity extends AppCompatActivity {
     }
 
     private void initViews() {
-        // Ánh xạ các trường
+        // 1. Nhóm định danh (Read-only)
         etName = findViewById(R.id.etFullName);
         etId = findViewById(R.id.etIdentityNumber);
         etDob = findViewById(R.id.etDob);
         etGender = findViewById(R.id.etGender);
+        etEmail = findViewById(R.id.etEmail); // Email giờ nằm ở đây
 
-        // Bạn cần đảm bảo layout activity_user_profile.xml có EditText id là etPhoneNumber
-        // Nếu chưa có, hãy thêm vào XML. Nếu không muốn sửa XML thì bỏ dòng này.
-        //etPhone = findViewById(R.id.etPhoneNumber);
-
-        etAddress = findViewById(R.id.etCurrentAddress);
+        // 2. Nhóm liên hệ & công việc
+        etPhone = findViewById(R.id.etPhoneNumber);
+        etPermanentAddress = findViewById(R.id.etPermanentAddress);
+        etCurrentAddress = findViewById(R.id.etCurrentAddress);
         etJob = findViewById(R.id.etJob);
         etIncome = findViewById(R.id.etIncome);
+
+        // 3. Khác
+        tvKycStatus = findViewById(R.id.tvKycStatus);
 
         btnChangePass = findViewById(R.id.btnChangePassword);
         btnChangePin = findViewById(R.id.btnChangePin);
@@ -80,28 +90,107 @@ public class UserProfileActivity extends AppCompatActivity {
                     if (documentSnapshot.exists()) {
                         currentUserModel = documentSnapshot.toObject(User.class);
                         if (currentUserModel != null) {
+                            // --- Fill Data ---
+
+                            // 1. Định danh
                             etName.setText(currentUserModel.getFullName());
                             etId.setText(currentUserModel.getIdentityNumber());
                             etDob.setText(currentUserModel.getDateOfBirth());
                             etGender.setText(currentUserModel.getGender());
+                            etEmail.setText(currentUserModel.getEmail());
 
-                            // [MỚI] Format SĐT 09xx
-                            if (etPhone != null) {
-                                etPhone.setText(PhoneUtils.formatToDisplay(currentUserModel.getPhoneNumber()));
+                            // 2. Liên hệ & Công việc
+                            etPhone.setText(PhoneUtils.formatToDisplay(currentUserModel.getPhoneNumber()));
+                            etPermanentAddress.setText(currentUserModel.getPermanentAddress());
+                            etCurrentAddress.setText(currentUserModel.getCurrentAddress());
+                            etJob.setText(currentUserModel.getJobTitle());
+                            etIncome.setText(String.format("%.0f", currentUserModel.getMonthlyIncome()));
+
+                            // 3. Trạng thái KYC
+                            if (tvKycStatus != null) {
+                                String status = currentUserModel.getKycStatus();
+                                tvKycStatus.setText("Trạng thái: " + (status != null ? status.toUpperCase() : "CHƯA KYC"));
                             }
 
-                            etAddress.setText(currentUserModel.getCurrentAddress());
-                            etJob.setText(currentUserModel.getJobTitle());
-                            etIncome.setText(String.valueOf((long)currentUserModel.getMonthlyIncome()));
+                            // Nếu đã Verified, vẫn cho sửa SĐT/Địa chỉ, nhưng không cho sửa Tên/CCCD (đã set enable=false trong XML rồi)
                         }
                     }
+                })
+                .addOnFailureListener(e -> Toast.makeText(this, "Lỗi tải dữ liệu: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+    }
+
+    // =================================================================================
+    // LOGIC GỬI YÊU CẦU CẬP NHẬT (Đã loại bỏ Email)
+    // =================================================================================
+    private void handleProfileUpdateRequest() {
+        if (currentUserModel == null) return;
+
+        // Lấy dữ liệu từ màn hình
+        String newPermanentAddr = etPermanentAddress.getText().toString().trim();
+        String newCurrentAddr = etCurrentAddress.getText().toString().trim();
+        String newJob = etJob.getText().toString().trim();
+
+        String incomeStr = etIncome.getText().toString().trim();
+        double newIncome = incomeStr.isEmpty() ? 0 : Double.parseDouble(incomeStr);
+
+        // Xử lý SĐT
+        String rawPhone = etPhone.getText().toString().trim();
+        String dbPhone = PhoneUtils.formatToDatabase(rawPhone);
+
+        // So sánh để tìm sự thay đổi
+        Map<String, Object> changes = new HashMap<>();
+
+        if (!newPermanentAddr.equals(currentUserModel.getPermanentAddress()))
+            changes.put("permanentAddress", newPermanentAddr);
+
+        if (!newCurrentAddr.equals(currentUserModel.getCurrentAddress()))
+            changes.put("currentAddress", newCurrentAddr);
+
+        if (!newJob.equals(currentUserModel.getJobTitle()))
+            changes.put("jobTitle", newJob);
+
+        if (newIncome != currentUserModel.getMonthlyIncome())
+            changes.put("monthlyIncome", newIncome);
+
+        if (!dbPhone.equals(currentUserModel.getPhoneNumber()))
+            changes.put("phoneNumber", dbPhone);
+
+        // [LƯU Ý] Đã xóa phần kiểm tra Email tại đây.
+        // Email là định danh không thể thay đổi qua App.
+
+        if (changes.isEmpty()) {
+            Toast.makeText(this, "Bạn chưa thay đổi thông tin nào", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Tạo Request
+        String requestId = UUID.randomUUID().toString();
+        Request request = new Request(
+                requestId,
+                currentUserModel.getUid(),
+                currentUserModel.getFullName(),
+                dbPhone,
+                "PROFILE_UPDATE",
+                changes
+        );
+
+        // Gửi lên Firestore
+        btnRequestUpdate.setEnabled(false);
+        btnRequestUpdate.setText("Đang gửi...");
+
+        db.collection("requests").document(requestId).set(request)
+                .addOnSuccessListener(aVoid -> {
+                    Toast.makeText(this, "Đã gửi yêu cầu! Vui lòng chờ duyệt.", Toast.LENGTH_LONG).show();
+                    finish();
+                })
+                .addOnFailureListener(e -> {
+                    btnRequestUpdate.setEnabled(true);
+                    btnRequestUpdate.setText("GỬI YÊU CẦU CẬP NHẬT");
+                    Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                 });
     }
 
-    // ... (Giữ nguyên logic showChangePasswordDialog và showChangePinDialog CŨ) ...
-    // ... BẠN COPY LẠI TỪ FILE CŨ CỦA BẠN VÀO ĐÂY ...
-
-    // Tôi viết lại các hàm này ở đây để file hoàn chỉnh, bạn có thể copy đè
+    // --- DIALOG ĐỔI PASS ---
     private void showChangePasswordDialog() {
         if (currentUserModel == null) return;
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -121,7 +210,7 @@ public class UserProfileActivity extends AppCompatActivity {
             String newPass = etNewPass.getText().toString();
             String confirmPass = etConfirmPass.getText().toString();
 
-            if (!enteredPin.equals(currentUserModel.getPin())) {
+            if (currentUserModel.getPin() != null && !enteredPin.equals(currentUserModel.getPin())) {
                 etVerifyPin.setError("Mã PIN không đúng!");
                 return;
             }
@@ -148,6 +237,7 @@ public class UserProfileActivity extends AppCompatActivity {
         dialog.show();
     }
 
+    // --- DIALOG ĐỔI PIN ---
     private void showChangePinDialog() {
         if (currentUserModel == null) return;
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -191,64 +281,9 @@ public class UserProfileActivity extends AppCompatActivity {
                                 currentUserModel.setPin(newPin);
                                 dialog.dismiss();
                             });
-                }).addOnFailureListener(e -> etVerifyPass.setError("Mật khẩu không đúng!"));
+                }).addOnFailureListener(e -> etVerifyPass.setError("Mật khẩu đăng nhập không đúng!"));
             }
         });
         dialog.show();
-    }
-
-    // =================================================================================
-    // [CẬP NHẬT] 3. LOGIC GỬI YÊU CẦU SỬA HỒ SƠ
-    // =================================================================================
-    private void handleProfileUpdateRequest() {
-        if (currentUserModel == null) return;
-
-        String newAddress = etAddress.getText().toString().trim();
-        String newJob = etJob.getText().toString().trim();
-        String incomeStr = etIncome.getText().toString().trim();
-        double newIncome = incomeStr.isEmpty() ? 0 : Double.parseDouble(incomeStr);
-
-        // [MỚI] Lấy SĐT từ Input (nếu có) hoặc giữ nguyên số cũ
-        String rawPhone = (etPhone != null) ? etPhone.getText().toString().trim() : PhoneUtils.formatToDisplay(currentUserModel.getPhoneNumber());
-        // Chuyển về +84
-        String dbPhone = PhoneUtils.formatToDatabase(rawPhone);
-
-        Map<String, Object> changes = new HashMap<>();
-        if (!newAddress.equals(currentUserModel.getCurrentAddress())) changes.put("currentAddress", newAddress);
-        if (!newJob.equals(currentUserModel.getJobTitle())) changes.put("jobTitle", newJob);
-        if (newIncome != currentUserModel.getMonthlyIncome()) changes.put("monthlyIncome", newIncome);
-        // Nếu SĐT thay đổi, thêm vào changes
-        if (!dbPhone.equals(currentUserModel.getPhoneNumber())) changes.put("phoneNumber", dbPhone);
-
-        if (changes.isEmpty()) {
-            Toast.makeText(this, "Bạn chưa thay đổi thông tin nào", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        String requestId = UUID.randomUUID().toString();
-
-        // [QUAN TRỌNG] Gửi SĐT thật vào Request
-        Request request = new Request(
-                requestId,
-                currentUserModel.getUid(),
-                currentUserModel.getFullName(),
-                dbPhone,             // Gửi SĐT +84
-                "PROFILE_UPDATE",    // Type này phải khớp với bên Officer check
-                changes
-        );
-
-        btnRequestUpdate.setEnabled(false);
-        btnRequestUpdate.setText("Đang gửi...");
-
-        db.collection("requests").document(requestId).set(request)
-                .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(this, "Đã gửi yêu cầu! Vui lòng chờ duyệt.", Toast.LENGTH_LONG).show();
-                    finish();
-                })
-                .addOnFailureListener(e -> {
-                    btnRequestUpdate.setEnabled(true);
-                    btnRequestUpdate.setText("GỬI YÊU CẦU CẬP NHẬT");
-                    Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                });
     }
 }
