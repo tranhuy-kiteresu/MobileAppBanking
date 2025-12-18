@@ -7,6 +7,8 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -16,7 +18,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.myapplication.R;
 import com.example.myapplication.model.Account;
 import com.example.myapplication.model.User;
-import com.example.myapplication.utils.PhoneUtils; // Class tiện ích ta đã tạo
+import com.example.myapplication.utils.PhoneUtils;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.Timestamp;
@@ -30,10 +32,15 @@ import java.util.Random;
 
 public class OfficerCreateCustomerActivity extends AppCompatActivity {
 
+    // Các trường cũ
     private EditText etEmail, etPassword, etName, etPhone, etInitialBalance;
     private ImageView imgIdCard, imgFace;
     private Button btnCreate;
     private ProgressBar progressBar;
+
+    // [MỚI] Các trường bổ sung
+    private EditText etDob, etIdentityNumber, etPermanentAddress, etCurrentAddress, etJobTitle, etMonthlyIncome;
+    private RadioGroup rgGender;
 
     private Uri uriIdCard, uriFace;
     private boolean isSelectingIdCard = true;
@@ -51,7 +58,6 @@ public class OfficerCreateCustomerActivity extends AppCompatActivity {
 
         initViews();
 
-        // 1. Chọn ảnh (Logic giống KycActivity)
         imgIdCard.setOnClickListener(v -> {
             isSelectingIdCard = true;
             pickImageLauncher.launch("image/*");
@@ -62,11 +68,11 @@ public class OfficerCreateCustomerActivity extends AppCompatActivity {
             pickImageLauncher.launch("image/*");
         });
 
-        // 2. Bấm nút Tạo
         btnCreate.setOnClickListener(v -> handleCreateCustomer());
     }
 
     private void initViews() {
+        // Ánh xạ cũ
         etEmail = findViewById(R.id.etEmail);
         etPassword = findViewById(R.id.etPassword);
         etName = findViewById(R.id.etFullName);
@@ -76,6 +82,15 @@ public class OfficerCreateCustomerActivity extends AppCompatActivity {
         imgFace = findViewById(R.id.imgFace);
         btnCreate = findViewById(R.id.btnCreateAccount);
         progressBar = findViewById(R.id.progressBar);
+
+        // [MỚI] Ánh xạ trường mới
+        rgGender = findViewById(R.id.rgGender);
+        etDob = findViewById(R.id.etDob);
+        etIdentityNumber = findViewById(R.id.etIdentityNumber);
+        etPermanentAddress = findViewById(R.id.etPermanentAddress);
+        etCurrentAddress = findViewById(R.id.etCurrentAddress);
+        etJobTitle = findViewById(R.id.etJobTitle);
+        etMonthlyIncome = findViewById(R.id.etMonthlyIncome);
     }
 
     private final ActivityResultLauncher<String> pickImageLauncher = registerForActivityResult(
@@ -93,17 +108,34 @@ public class OfficerCreateCustomerActivity extends AppCompatActivity {
             }
     );
 
-    // --- BẮT ĐẦU QUY TRÌNH TẠO ---
     private void handleCreateCustomer() {
+        // 1. Lấy dữ liệu cơ bản
         String email = etEmail.getText().toString().trim();
         String pass = etPassword.getText().toString().trim();
         String name = etName.getText().toString().trim();
         String rawPhone = etPhone.getText().toString().trim();
 
-        if (email.isEmpty() || pass.isEmpty() || name.isEmpty() || rawPhone.isEmpty()) {
-            Toast.makeText(this, "Vui lòng nhập đủ thông tin", Toast.LENGTH_SHORT).show();
+        // 2. Lấy dữ liệu mới
+        String dob = etDob.getText().toString().trim();
+        String identityNum = etIdentityNumber.getText().toString().trim();
+        String permAddress = etPermanentAddress.getText().toString().trim();
+        String currAddress = etCurrentAddress.getText().toString().trim();
+        String job = etJobTitle.getText().toString().trim();
+        String incomeStr = etMonthlyIncome.getText().toString().trim();
+
+        // Lấy giới tính
+        String gender = "Khác";
+        int selectedGenderId = rgGender.getCheckedRadioButtonId();
+        if (selectedGenderId == R.id.rbMale) gender = "Nam";
+        else if (selectedGenderId == R.id.rbFemale) gender = "Nữ";
+
+        // 3. Validation
+        if (email.isEmpty() || pass.isEmpty() || name.isEmpty() || rawPhone.isEmpty() ||
+                dob.isEmpty() || identityNum.isEmpty() || permAddress.isEmpty() || currAddress.isEmpty()) {
+            Toast.makeText(this, "Vui lòng nhập đầy đủ thông tin bắt buộc", Toast.LENGTH_SHORT).show();
             return;
         }
+
         if (uriIdCard == null || uriFace == null) {
             Toast.makeText(this, "Vui lòng chọn đủ 2 ảnh eKYC", Toast.LENGTH_SHORT).show();
             return;
@@ -111,13 +143,13 @@ public class OfficerCreateCustomerActivity extends AppCompatActivity {
 
         setLoading(true);
 
-        // BƯỚC 1: TẠO AUTH TRƯỚC (Giống RegisterActivity)
-        // Nhưng dùng 'SecondaryApp' để Officer không bị văng ra
-        createAuthUser(email, pass, name, rawPhone);
+        // Bắt đầu quy trình tạo Auth -> Upload -> Firestore
+        createAuthUser(email, pass, name, rawPhone, gender, dob, identityNum, permAddress, currAddress, job, incomeStr);
     }
 
-    private void createAuthUser(String email, String password, String name, String rawPhone) {
-        // Tạo App phụ
+    private void createAuthUser(String email, String password, String name, String rawPhone,
+                                String gender, String dob, String idNum, String permAddr, String currAddr, String job, String incomeStr) {
+
         FirebaseOptions options = FirebaseApp.getInstance().getOptions();
         FirebaseApp secondaryApp;
         try {
@@ -130,14 +162,11 @@ public class OfficerCreateCustomerActivity extends AppCompatActivity {
 
         secondaryAuth.createUserWithEmailAndPassword(email, password)
                 .addOnSuccessListener(authResult -> {
-                    // -> Đã có UID xịn từ Firebase
                     String newUid = authResult.getUser().getUid();
-
-                    // -> Đăng xuất Auth phụ ngay (Dọn dẹp)
                     secondaryAuth.signOut();
 
-                    // BƯỚC 2: UPLOAD ẢNH THEO UID (Giống KycActivity)
-                    uploadImages(newUid, email, name, rawPhone);
+                    // Chuyển tiếp toàn bộ dữ liệu sang hàm upload
+                    uploadImages(newUid, email, name, rawPhone, gender, dob, idNum, permAddr, currAddr, job, incomeStr);
                 })
                 .addOnFailureListener(e -> {
                     setLoading(false);
@@ -145,17 +174,14 @@ public class OfficerCreateCustomerActivity extends AppCompatActivity {
                 });
     }
 
-    private void uploadImages(String uid, String email, String name, String rawPhone) {
-        // Đường dẫn chuẩn: kyc/{UID}/... (Giống hệt KycActivity của bạn)
+    private void uploadImages(String uid, String email, String name, String rawPhone,
+                              String gender, String dob, String idNum, String permAddr, String currAddr, String job, String incomeStr) {
         String pathId = "kyc/" + uid + "/id_card.jpg";
         String pathFace = "kyc/" + uid + "/face.jpg";
 
-        // Upload Ảnh 1
         uploadSingleImage(uriIdCard, pathId, urlId -> {
-            // Upload Ảnh 2
             uploadSingleImage(uriFace, pathFace, urlFace -> {
-                // BƯỚC 3: LƯU DATABASE (Giống RegisterActivity + Update Profile)
-                saveToFirestore(uid, email, name, rawPhone, urlId, urlFace);
+                saveToFirestore(uid, email, name, rawPhone, urlId, urlFace, gender, dob, idNum, permAddr, currAddr, job, incomeStr);
             });
         });
     }
@@ -170,26 +196,37 @@ public class OfficerCreateCustomerActivity extends AppCompatActivity {
                 });
     }
 
-    private void saveToFirestore(String uid, String email, String name, String rawPhone, String urlId, String urlFace) {
-        // Chuẩn hóa số điện thoại (+84)
+    private void saveToFirestore(String uid, String email, String name, String rawPhone, String urlId, String urlFace,
+                                 String gender, String dob, String idNum, String permAddr, String currAddr, String job, String incomeStr) {
+
         String dbPhone = PhoneUtils.formatToDatabase(rawPhone);
 
-        // Lấy số dư khởi tạo
         String balanceStr = etInitialBalance.getText().toString();
         double balance = balanceStr.isEmpty() ? 0 : Double.parseDouble(balanceStr);
 
-        // 1. Tạo User (Kết hợp dữ liệu từ Register và KYC)
-        User newUser = new User(uid, name, email, dbPhone, "customer", new Timestamp(new Date()));
-        newUser.setKycStatus("verified"); // Nhân viên tạo -> Auto Verified
-        newUser.setIdCardUrl(urlId);      // Link ảnh chuẩn từ bước 2
-        newUser.setFaceUrl(urlFace);      // Link ảnh chuẩn từ bước 2
-        newUser.setPin(null);             // Để null để khách tự tạo PIN sau
+        double income = incomeStr.isEmpty() ? 0 : Double.parseDouble(incomeStr);
 
-        // 2. Tạo Tài khoản ngân hàng (Giống RegisterActivity)
+        // 1. Tạo User Object và Set đầy đủ thông tin mới
+        User newUser = new User(uid, name, email, dbPhone, "customer", new Timestamp(new Date()));
+        newUser.setKycStatus("verified");
+        newUser.setIdCardUrl(urlId);
+        newUser.setFaceUrl(urlFace);
+        newUser.setPin(null);
+
+        // [MỚI] Set thông tin chi tiết
+        newUser.setGender(gender);
+        newUser.setDateOfBirth(dob);
+        newUser.setIdentityNumber(idNum);
+        newUser.setPermanentAddress(permAddr);
+        newUser.setCurrentAddress(currAddr);
+        newUser.setJobTitle(job);
+        newUser.setMonthlyIncome(income);
+
+        // 2. Tạo Tài khoản ngân hàng
         String accountNumber = "10" + (10000000 + new Random().nextInt(90000000));
         Account newAccount = new Account(accountNumber, uid, "checking", balance);
 
-        // 3. Ghi vào Firestore (Batch write cho an toàn)
+        // 3. Lưu Batch
         db.runBatch(batch -> {
             batch.set(db.collection("users").document(uid), newUser);
             batch.set(db.collection("accounts").document(accountNumber), newAccount);

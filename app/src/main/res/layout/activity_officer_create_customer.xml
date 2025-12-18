@@ -36,13 +36,6 @@
                 android:textSize="20sp"
                 android:textStyle="bold"
                 android:textColor="#1565C0"/>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Điền thông tin để tạo tài khoản mới"
-                android:textSize="14sp"
-                android:textColor="#757575"/>
         </LinearLayout>
 
         <androidx.cardview.widget.CardView
@@ -59,7 +52,7 @@
                 android:padding="20dp">
 
                 <TextView
-                    android:text="Thông tin cá nhân"
+                    android:text="I. Thông tin cá nhân"
                     android:textStyle="bold"
                     android:textColor="#333"
                     android:layout_marginBottom="10dp"
@@ -76,6 +69,71 @@
                     android:drawablePadding="10dp"
                     android:drawableTint="#1565C0"
                     android:layout_marginBottom="15dp"/>
+
+                <TextView
+                    android:text="Giới tính:"
+                    android:textSize="14sp"
+                    android:textColor="#555"
+                    android:layout_marginBottom="5dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"/>
+                <RadioGroup
+                    android:id="@+id/rgGender"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="15dp">
+                    <RadioButton
+                        android:id="@+id/rbMale"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Nam"
+                        android:layout_marginEnd="20dp"/>
+                    <RadioButton
+                        android:id="@+id/rbFemale"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Nữ"
+                        android:layout_marginEnd="20dp"/>
+                    <RadioButton
+                        android:id="@+id/rbOther"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Khác"/>
+                </RadioGroup>
+
+                <EditText
+                    android:id="@+id/etDob"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:hint="Ngày sinh (dd/MM/yyyy)"
+                    android:inputType="date"
+                    android:background="@drawable/bg_input_field"
+                    android:drawableStart="@android:drawable/ic_menu_today"
+                    android:drawablePadding="10dp"
+                    android:drawableTint="#1565C0"
+                    android:layout_marginBottom="15dp"/>
+
+                <EditText
+                    android:id="@+id/etIdentityNumber"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:hint="Số CCCD/CMND"
+                    android:inputType="number"
+                    android:background="@drawable/bg_input_field"
+                    android:drawableStart="@android:drawable/ic_menu_info_details"
+                    android:drawablePadding="10dp"
+                    android:drawableTint="#1565C0"
+                    android:layout_marginBottom="15dp"/>
+
+                <TextView
+                    android:text="II. Liên hệ &amp; Địa chỉ"
+                    android:textStyle="bold"
+                    android:textColor="#333"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="10dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"/>
 
                 <EditText
                     android:id="@+id/etPhone"
@@ -102,6 +160,69 @@
                     android:layout_marginBottom="15dp"/>
 
                 <EditText
+                    android:id="@+id/etPermanentAddress"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:hint="Hộ khẩu thường trú"
+                    android:background="@drawable/bg_input_field"
+                    android:drawableStart="@android:drawable/ic_menu_mapmode"
+                    android:drawablePadding="10dp"
+                    android:drawableTint="#1565C0"
+                    android:layout_marginBottom="15dp"/>
+
+                <EditText
+                    android:id="@+id/etCurrentAddress"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:hint="Chỗ ở hiện tại"
+                    android:background="@drawable/bg_input_field"
+                    android:drawableStart="@android:drawable/ic_menu_mylocation"
+                    android:drawablePadding="10dp"
+                    android:drawableTint="#1565C0"
+                    android:layout_marginBottom="15dp"/>
+
+                <TextView
+                    android:text="III. Nghề nghiệp &amp; Tài chính"
+                    android:textStyle="bold"
+                    android:textColor="#333"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="10dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"/>
+
+                <EditText
+                    android:id="@+id/etJobTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:hint="Nghề nghiệp / Chức vụ"
+                    android:background="@drawable/bg_input_field"
+                    android:drawableStart="@android:drawable/ic_menu_agenda"
+                    android:drawablePadding="10dp"
+                    android:drawableTint="#1565C0"
+                    android:layout_marginBottom="15dp"/>
+
+                <EditText
+                    android:id="@+id/etMonthlyIncome"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:hint="Thu nhập hàng tháng (VND)"
+                    android:inputType="number"
+                    android:background="@drawable/bg_input_field"
+                    android:drawableStart="@android:drawable/ic_menu_sort_by_size"
+                    android:drawablePadding="10dp"
+                    android:drawableTint="#1565C0"
+                    android:layout_marginBottom="15dp"/>
+
+                <TextView
+                    android:text="IV. Thiết lập tài khoản"
+                    android:textStyle="bold"
+                    android:textColor="#333"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="10dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"/>
+
+                <EditText
                     android:id="@+id/etPassword"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
@@ -113,17 +234,11 @@
                     android:drawableTint="#1565C0"
                     android:layout_marginBottom="25dp"/>
 
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="#EEEEEE"
-                    android:layout_marginBottom="20dp"/>
-
                 <TextView
-                    android:text="Xác thực danh tính (eKYC)"
-                    android:textStyle="bold"
-                    android:textColor="#333"
-                    android:layout_marginBottom="15dp"
+                    android:text="Hình ảnh xác thực (eKYC)"
+                    android:textSize="14sp"
+                    android:textColor="#555"
+                    android:layout_marginBottom="10dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"/>
 

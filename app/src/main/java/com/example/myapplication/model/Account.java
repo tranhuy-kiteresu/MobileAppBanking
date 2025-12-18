@@ -1,6 +1,7 @@
 package com.example.myapplication.model;
 
 import com.google.firebase.Timestamp;
+import java.util.Date; // Bổ sung import này phòng khi cần
 
 public class Account {
     private String accountNumber;
@@ -14,12 +15,15 @@ public class Account {
     private int term; // Kỳ hạn (tháng)
     private Timestamp maturityDate; // Ngày đáo hạn
 
-    // --- [QUAN TRỌNG] Trường trạng thái (active/closed) ---
+    // --- Trường trạng thái (active/closed) ---
     private String status;
 
     // --- Các trường cho trả lãi định kỳ ---
-    private String interestPaymentType; // "end_of_term" hoặc "monthly"
-    private Timestamp lastInterestDate; // Ngày trả lãi gần nhất
+    private String interestPaymentType; // "end_of_term", "monthly", "bi_weekly_payment"
+    private Timestamp lastInterestDate; // Ngày trả lãi/trả nợ gần nhất
+
+    // --- [MỚI] TRƯỜNG NGÀY TẠO (QUAN TRỌNG ĐỂ TÍNH KỲ HẠN ĐẦU TIÊN) ---
+    private Timestamp createdDate;
 
     // Constructor rỗng (Bắt buộc cho Firestore)
     public Account() { }
@@ -30,10 +34,11 @@ public class Account {
         this.ownerId = ownerId;
         this.type = type;
         this.balance = balance;
-        this.status = "active"; // Mặc định là active
+        this.status = "active";
+        this.createdDate = Timestamp.now(); // Tự động lấy ngày giờ hiện tại
     }
 
-    // Constructor đầy đủ cho Savings (Sổ tiết kiệm)
+    // Constructor đầy đủ cho Savings/Loan
     public Account(String accountNumber, String ownerId, String type, double balance,
                    double appliedInterestRate, double monthlyPayment, int term, Timestamp maturityDate,
                    String interestPaymentType, Timestamp lastInterestDate) {
@@ -48,8 +53,8 @@ public class Account {
         this.interestPaymentType = interestPaymentType;
         this.lastInterestDate = lastInterestDate;
 
-        // [QUAN TRỌNG] Gán mặc định trạng thái là active khi mở sổ mới
         this.status = "active";
+        this.createdDate = Timestamp.now(); // Tự động lấy ngày giờ hiện tại
     }
 
     // --- Getter và Setter ---
@@ -83,9 +88,12 @@ public class Account {
     public Timestamp getLastInterestDate() { return lastInterestDate; }
     public void setLastInterestDate(Timestamp lastInterestDate) { this.lastInterestDate = lastInterestDate; }
 
-    // [QUAN TRỌNG] Getter Setter cho Status
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+
+    // [MỚI] Getter và Setter cho createdDate
+    public Timestamp getCreatedDate() { return createdDate; }
+    public void setCreatedDate(Timestamp createdDate) { this.createdDate = createdDate; }
 
     // Helper function
     public boolean isMonthlyInterest() {

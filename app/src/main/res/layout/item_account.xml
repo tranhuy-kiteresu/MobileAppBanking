@@ -25,10 +25,10 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                tools:text="SỔ TIẾT KIỆM"
+                tools:text="KHOẢN VAY"
                 android:textStyle="bold"
                 android:textSize="14sp"
-                android:textColor="#3F51B5"/>
+                android:textColor="#D32F2F"/>
 
             <TextView
                 android:id="@+id/tvAccountNumber"
@@ -43,7 +43,7 @@
             android:id="@+id/tvBalance"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            tools:text="5,000,000 VND"
+            tools:text="100,000,000 VND"
             android:textSize="22sp"
             android:textStyle="bold"
             android:textColor="#000000"
@@ -53,23 +53,58 @@
             android:id="@+id/tvExtraInfo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            tools:text="Lãi suất: 5.5%\nLãi dự kiến: 500.000đ\nĐáo hạn: 12/12/2026"
+            tools:text="Thông tin thêm..."
             android:textColor="#555555"
             android:layout_marginTop="6dp"
             android:lineSpacingExtra="4dp"
             android:visibility="gone"/>
 
-        <Button
-            android:id="@+id/btnAction"
+        <TextView
+            android:id="@+id/tvStatusMessage"
             android:layout_width="match_parent"
-            android:layout_height="45dp"
-            tools:text="HÀNH ĐỘNG"
-            android:textSize="14sp"
+            android:layout_height="wrap_content"
+            android:text="ĐÃ TẤT TOÁN"
+            android:gravity="center"
             android:textStyle="bold"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#FF5722"
+            android:textColor="#4CAF50"
+            android:visibility="gone"
+            android:layout_marginTop="10dp"/>
+
+        <LinearLayout
+            android:id="@+id/layoutButtons"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:visibility="gone"/>
+            android:orientation="horizontal"
+            android:weightSum="2"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/btnPayInstallment"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:text="TRẢ KỲ NÀY"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:backgroundTint="#1976D2"
+                android:textColor="#FFFFFF"
+                android:visibility="gone"/>
+
+            <Button
+                android:id="@+id/btnSettle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:text="TẤT TOÁN"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:backgroundTint="#FF5722"
+                android:textColor="#FFFFFF"
+                android:visibility="visible"/>
+        </LinearLayout>
 
     </LinearLayout>
 </androidx.cardview.widget.CardView>

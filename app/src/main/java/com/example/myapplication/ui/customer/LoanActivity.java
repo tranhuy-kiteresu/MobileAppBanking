@@ -20,9 +20,12 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class LoanActivity extends AppCompatActivity {
 
@@ -33,14 +36,12 @@ public class LoanActivity extends AppCompatActivity {
     private Button btnRegisterLoan;
     private String uid;
     private Account checkingAccount;
-
     private TextView headerTitle;
-
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_savings); // Dùng chung layout với Savings
+        setContentView(R.layout.activity_savings); // Vẫn dùng layout chung
 
         db = FirebaseFirestore.getInstance();
         if (FirebaseAuth.getInstance().getCurrentUser() != null) {
@@ -49,15 +50,34 @@ public class LoanActivity extends AppCompatActivity {
             finish(); return;
         }
 
-        rvLoans = findViewById(R.id.rvSavings); // ID chung
-        btnRegisterLoan = findViewById(R.id.btnOpenSavings); // ID chung
-        headerTitle = findViewById(R.id.header_title); // ID riêng
-        headerTitle.setText("TÀI KHOẢN VAY");
+        initViews();
+        loadCheckingAccountInfo();
+    }
+
+    private void initViews() {
+        rvLoans = findViewById(R.id.rvSavings);
+        btnRegisterLoan = findViewById(R.id.btnOpenSavings);
+        headerTitle = findViewById(R.id.header_title);
+
+        if (headerTitle != null) headerTitle.setText("QUẢN LÝ KHOẢN VAY");
         btnRegisterLoan.setText("ĐĂNG KÝ VAY MỚI");
 
         loanList = new ArrayList<>();
-        // Lắng nghe sự kiện trả nợ
-        adapter = new AccountAdapter(loanList, this::confirmRepayment);
+
+        // [MỚI] Khởi tạo Adapter với 2 hành động
+        adapter = new AccountAdapter(loanList, new AccountAdapter.OnAccountActionListener() {
+            @Override
+            public void onPayInstallment(Account account) {
+                // Nút Xanh: Trả góp kỳ này (Cộng dồn ngày)
+                handlePayInstallment(account);
+            }
+
+            @Override
+            public void onSettle(Account account) {
+                // Nút Cam: Tất toán hết (Đóng sổ)
+                handleFullSettlement(account);
+            }
+        });
 
         rvLoans.setLayoutManager(new LinearLayoutManager(this));
         rvLoans.setAdapter(adapter);
@@ -65,8 +85,6 @@ public class LoanActivity extends AppCompatActivity {
         btnRegisterLoan.setOnClickListener(v -> {
             startActivity(new Intent(LoanActivity.this, LoanRegistrationActivity.class));
         });
-
-        loadCheckingAccountInfo();
     }
 
     @Override
@@ -76,6 +94,7 @@ public class LoanActivity extends AppCompatActivity {
     }
 
     private void loadCheckingAccountInfo() {
+        // [CODE CŨ] Lấy thông tin tài khoản chính
         db.collection("accounts")
                 .whereEqualTo("ownerId", uid)
                 .whereEqualTo("type", "checking")
@@ -88,10 +107,11 @@ public class LoanActivity extends AppCompatActivity {
     }
 
     private void loadLoanAccounts() {
+        // [CODE CŨ] Lấy danh sách vay
         db.collection("accounts")
                 .whereEqualTo("ownerId", uid)
-                .whereEqualTo("type", "mortgage") // Lấy khoản vay
-                .whereEqualTo("status", "active") // Chỉ lấy khoản đang vay
+                .whereEqualTo("type", "mortgage")
+                .whereEqualTo("status", "active")
                 .get()
                 .addOnSuccessListener(snapshots -> {
                     loanList.clear();
@@ -102,76 +122,115 @@ public class LoanActivity extends AppCompatActivity {
                 });
     }
 
-    // --- LOGIC TRẢ NỢ ---
-    private void confirmRepayment(Account loanAcc) {
+    // =========================================================
+    // [MỚI] LOGIC 1: TRẢ GÓP THÔNG MINH (CỘNG DỒN NGÀY)
+    // =========================================================
+    private void handlePayInstallment(Account loanAcc) {
         if (checkingAccount == null) return;
 
         double amountToPay = loanAcc.getMonthlyPayment();
-        double currentDebt = loanAcc.getBalance();
-
-        // Nếu nợ ít hơn số phải trả định kỳ -> Chỉ trả nốt phần còn thiếu
-        if (currentDebt < amountToPay) {
-            amountToPay = currentDebt;
-        }
+        if (loanAcc.getBalance() < amountToPay) amountToPay = loanAcc.getBalance();
 
         if (checkingAccount.getBalance() < amountToPay) {
             Toast.makeText(this, "Số dư tài khoản chính không đủ!", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        final double finalPay = amountToPay;
-
+        final double finalAmount = amountToPay;
         new AlertDialog.Builder(this)
-                .setTitle("Thanh toán khoản vay")
-                .setMessage("Thanh toán kỳ này?\n\nSố tiền: " + MoneyUtils.formatVND(finalPay) +
-                        "\nTừ tài khoản: " + checkingAccount.getAccountNumber())
-                .setPositiveButton("Thanh toán", (dialog, which) -> processRepayment(loanAcc, finalPay))
+                .setTitle("Thanh toán kỳ này")
+                .setMessage("Số tiền: " + MoneyUtils.formatVND(finalAmount) +
+                        "\n(Hạn trả nợ sẽ được cộng dồn thêm 1 kỳ)")
+                .setPositiveButton("Thanh toán", (dialog, which) -> processInstallment(loanAcc, finalAmount))
                 .setNegativeButton("Hủy", null)
                 .show();
     }
 
-    private void processRepayment(Account loanAcc, double amount) {
+    private void processInstallment(Account loanAcc, double amount) {
+        // 1. Tính ngày hạn mới
+        Calendar calendar = Calendar.getInstance();
+        Date baseDate = (loanAcc.getLastInterestDate() != null) ?
+                loanAcc.getLastInterestDate().toDate() :
+                (loanAcc.getCreatedDate() != null ? loanAcc.getCreatedDate().toDate() : new Date());
+
+        if (new Date().after(baseDate)) {
+            calendar.setTime(new Date()); // Quá hạn -> Reset về hôm nay
+        } else {
+            calendar.setTime(baseDate); // Chưa quá hạn -> Cộng dồn
+        }
+
+        if ("bi_weekly_payment".equals(loanAcc.getInterestPaymentType())) {
+            calendar.add(Calendar.WEEK_OF_YEAR, 2);
+        } else {
+            calendar.add(Calendar.MONTH, 1);
+        }
+        Timestamp newDueDate = new Timestamp(calendar.getTime());
+
+        // 2. Tạo Transaction Log & Update Firebase
         String transId = String.valueOf(System.currentTimeMillis());
-        Timestamp now = new Timestamp(new Date());
-
-        Transaction transaction = new Transaction(
-                transId,
-                checkingAccount.getAccountNumber(),
-                "BANK_COLLECTION",
-                amount,
-                "Thanh toán khoản vay (" + loanAcc.getAccountNumber() + ")",
-                now,
-                "loan_repayment"
-        );
-
-        // Set ID để hiện lịch sử (Sender là mình -> Màu đỏ)
-        transaction.setSenderId(uid);
-        transaction.setReceiverId("SYSTEM_BANK");
-        transaction.setReceiverName("Ngân hàng (Thu nợ)");
+        Transaction transaction = new Transaction(transId, checkingAccount.getAccountNumber(), "LOAN_COLLECTION", amount,
+                "Trả góp vay " + loanAcc.getAccountNumber(), new Timestamp(new Date()), "loan_payment");
+        transaction.setSenderId(uid); transaction.setReceiverId("BANK");
 
         db.runBatch(batch -> {
-            // 1. Trừ tiền TK Chính
-            double newCheckingBalance = checkingAccount.getBalance() - amount;
-            batch.update(db.collection("accounts").document(checkingAccount.getAccountNumber()), "balance", newCheckingBalance);
+            batch.update(db.collection("accounts").document(checkingAccount.getAccountNumber()),
+                    "balance", checkingAccount.getBalance() - amount);
 
-            // 2. Giảm dư nợ
-            double newLoanBalance = loanAcc.getBalance() - amount;
-            // Nếu trả hết -> Đóng sổ
-            if (newLoanBalance <= 1000) { // Sai số nhỏ coi như hết
-                newLoanBalance = 0;
-                batch.update(db.collection("accounts").document(loanAcc.getAccountNumber()), "status", "closed");
-            }
-            batch.update(db.collection("accounts").document(loanAcc.getAccountNumber()), "balance", newLoanBalance);
+            double newLoanBal = loanAcc.getBalance() - amount;
+            if (newLoanBal < 0) newLoanBal = 0;
+            batch.update(db.collection("accounts").document(loanAcc.getAccountNumber()), "balance", newLoanBal);
+            batch.update(db.collection("accounts").document(loanAcc.getAccountNumber()), "lastInterestDate", newDueDate);
 
-            // 3. Lưu lịch sử
+            if (newLoanBal == 0) batch.update(db.collection("accounts").document(loanAcc.getAccountNumber()), "status", "closed");
+
             batch.set(db.collection("transactions").document(transId), transaction);
 
         }).addOnSuccessListener(aVoid -> {
-            Toast.makeText(this, "Thanh toán thành công!", Toast.LENGTH_SHORT).show();
-            loadLoanAccounts();
+            String dateStr = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(calendar.getTime());
+            Toast.makeText(this, "Thanh toán thành công! Hạn mới: " + dateStr, Toast.LENGTH_LONG).show();
             checkingAccount.setBalance(checkingAccount.getBalance() - amount);
-        }).addOnFailureListener(e -> {
-            Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            loadLoanAccounts();
+        });
+    }
+
+    // =========================================================
+    // [MỚI] LOGIC 2: TẤT TOÁN TOÀN BỘ (ĐÓNG KHOẢN VAY)
+    // =========================================================
+    private void handleFullSettlement(Account loanAcc) {
+        if (checkingAccount == null) return;
+        double totalDebt = loanAcc.getBalance();
+
+        if (checkingAccount.getBalance() < totalDebt) {
+            Toast.makeText(this, "Số dư không đủ để tất toán!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("TẤT TOÁN KHOẢN VAY")
+                .setMessage("Trả toàn bộ dư nợ: " + MoneyUtils.formatVND(totalDebt) +
+                        "\n\nTài khoản vay sẽ được ĐÓNG sau giao dịch này.")
+                .setPositiveButton("Xác nhận", (dialog, which) -> processFullSettlement(loanAcc, totalDebt))
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
+    private void processFullSettlement(Account loanAcc, double amount) {
+        String transId = String.valueOf(System.currentTimeMillis());
+        Transaction transaction = new Transaction(transId, checkingAccount.getAccountNumber(), "LOAN_SETTLE", amount,
+                "Tất toán khoản vay " + loanAcc.getAccountNumber(), new Timestamp(new Date()), "loan_settle");
+        transaction.setSenderId(uid); transaction.setReceiverId("BANK");
+
+        db.runBatch(batch -> {
+            batch.update(db.collection("accounts").document(checkingAccount.getAccountNumber()),
+                    "balance", checkingAccount.getBalance() - amount);
+            batch.update(db.collection("accounts").document(loanAcc.getAccountNumber()), "balance", 0);
+            batch.update(db.collection("accounts").document(loanAcc.getAccountNumber()), "status", "closed");
+            batch.set(db.collection("transactions").document(transId), transaction);
+
+        }).addOnSuccessListener(aVoid -> {
+            Toast.makeText(this, "Chúc mừng! Bạn đã sạch nợ.", Toast.LENGTH_LONG).show();
+            checkingAccount.setBalance(checkingAccount.getBalance() - amount);
+            loadLoanAccounts();
         });
     }
 }
