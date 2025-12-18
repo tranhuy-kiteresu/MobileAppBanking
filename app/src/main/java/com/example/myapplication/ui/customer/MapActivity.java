@@ -63,6 +63,7 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
 
         // 3. Tải danh sách ATM từ Firebase
         loadAtmsFromFirestore();
+        loadBranchesFromFirestore();
 
         // 4. Sự kiện click vào Marker (ATM) -> Dẫn đường
         mMap.setOnInfoWindowClickListener(marker -> {
@@ -122,6 +123,28 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
                     }
                 })
                 .addOnFailureListener(e -> Toast.makeText(this, "Lỗi tải ATM: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+    }
+    private void loadBranchesFromFirestore() {
+        // Lưu ý: Branch trong SeedHelper không có field "status", nên ta lấy tất cả
+        db.collection("branches").get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
+                        // Đảm bảo bạn đã có model Branch tương tự Atm
+                        // Nếu báo đỏ chữ Branch, nhớ nhấn Alt+Enter để import
+                        com.example.myapplication.model.Branch branch = doc.toObject(com.example.myapplication.model.Branch.class);
+
+                        if (branch.getLatitude() != 0 && branch.getLongitude() != 0) {
+                            LatLng branchLoc = new LatLng(branch.getLatitude(), branch.getLongitude());
+
+                            mMap.addMarker(new MarkerOptions()
+                                    .position(branchLoc)
+                                    .title(branch.getName()) // VD: CN Nam Sài Gòn
+                                    .snippet("Giờ làm: " + branch.getWorkingHours()) // Hiển thị giờ làm việc
+                                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_BLUE))); // [QUAN TRỌNG] Màu Xanh để khác ATM
+                        }
+                    }
+                })
+                .addOnFailureListener(e -> Toast.makeText(this, "Lỗi tải Chi nhánh: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
     // Xử lý kết quả xin quyền

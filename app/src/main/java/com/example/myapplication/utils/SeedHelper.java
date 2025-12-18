@@ -67,34 +67,43 @@ public class SeedHelper {
         List<Branch> branchList = new ArrayList<>();
 
         // 1. Chi nhánh Nam Sài Gòn (Gần TDTU)
+        // Cũ: 10.732668, 106.699764 (Trùng ATM001)
+        // Mới: Dời nhẹ sang phải một chút
         branchList.add(new Branch("BR001", "CN Nam Sài Gòn",
                 "19 Nguyễn Hữu Thọ, Tân Phong, Q7",
                 "028 3775 5035", "08:00 - 17:00",
-                10.732668, 106.699764));
+                10.732750, 106.699850));
 
-        // 2. Chi nhánh Phú Mỹ Hưng (Khu tài chính)
+        // 2. Chi nhánh Phú Mỹ Hưng (Khu tài chính - VivoCity)
+        // Cũ: 10.729606, 106.705623 (Trùng ATM003)
+        // Mới: Dời lên trên một chút
         branchList.add(new Branch("BR002", "CN Phú Mỹ Hưng",
                 "801 Nguyễn Văn Linh, Tân Phú, Q7",
                 "028 5411 2233", "08:00 - 16:30",
-                10.729606, 106.705623));
+                10.729750, 106.705750));
 
         // 3. PGD Huỳnh Tấn Phát (Khu dân cư đông đúc)
+        // Vị trí này không trùng ATM nào trong list cũ, giữ nguyên hoặc chỉnh nhẹ cho đẹp
         branchList.add(new Branch("BR003", "PGD Huỳnh Tấn Phát",
                 "458 Huỳnh Tấn Phát, Bình Thuận, Q7",
                 "028 3872 1234", "08:00 - 17:00",
                 10.743892, 106.732451));
 
         // 4. PGD Him Lam (Khu Sunrise City)
+        // Cũ: 10.736029, 106.700591 (Trùng ATM006)
+        // Mới: Dời xuống dưới một chút
         branchList.add(new Branch("BR004", "PGD Him Lam",
                 "27 Nguyễn Hữu Thọ, Tân Hưng, Q7",
                 "028 3622 9988", "08:00 - 17:00",
-                10.736029, 106.700591));
+                10.735950, 106.700450));
 
         // 5. PGD Crescent Mall
+        // Cũ: 10.729224, 106.719688 (Trùng ATM004)
+        // Mới: Dời sang trái một chút
         branchList.add(new Branch("BR005", "PGD Crescent Mall",
                 "101 Tôn Dật Tiên, Tân Phú, Q7",
                 "028 5413 8899", "09:00 - 18:00",
-                10.729224, 106.719688));
+                10.729350, 106.719550));
 
         // Đẩy lên collection "branches"
         for (Branch br : branchList) {
