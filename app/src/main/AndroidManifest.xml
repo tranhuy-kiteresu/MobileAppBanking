@@ -96,6 +96,12 @@
             android:exported="false"
             android:label="Đăng ký khoản vay"
             android:parentActivityName=".ui.customer.LoanActivity" />
+
+        <activity android:name=".ui.customer.TopUpPhoneActivity"
+            android:exported="false"
+            android:label="Nạp tiền điện thoại"
+            android:parentActivityName=".ui.customer.CustomerMainActivity" />
+
         <activity
             android:name=".ui.customer.UserProfileActivity"
             android:exported="false"

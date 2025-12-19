@@ -17,6 +17,7 @@ import com.example.myapplication.model.Transaction;
 import com.example.myapplication.utils.MoneyUtils;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.DocumentReference; // [MỚI] Import thêm cái này
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 
@@ -64,7 +65,7 @@ public class LoanActivity extends AppCompatActivity {
 
         loanList = new ArrayList<>();
 
-        // [MỚI] Khởi tạo Adapter với 2 hành động
+        // Khởi tạo Adapter với 2 hành động
         adapter = new AccountAdapter(loanList, new AccountAdapter.OnAccountActionListener() {
             @Override
             public void onPayInstallment(Account account) {
@@ -94,7 +95,6 @@ public class LoanActivity extends AppCompatActivity {
     }
 
     private void loadCheckingAccountInfo() {
-        // [CODE CŨ] Lấy thông tin tài khoản chính
         db.collection("accounts")
                 .whereEqualTo("ownerId", uid)
                 .whereEqualTo("type", "checking")
@@ -107,7 +107,6 @@ public class LoanActivity extends AppCompatActivity {
     }
 
     private void loadLoanAccounts() {
-        // [CODE CŨ] Lấy danh sách vay
         db.collection("accounts")
                 .whereEqualTo("ownerId", uid)
                 .whereEqualTo("type", "mortgage")
@@ -123,7 +122,7 @@ public class LoanActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // [MỚI] LOGIC 1: TRẢ GÓP THÔNG MINH (CỘNG DỒN NGÀY)
+    // LOGIC 1: TRẢ GÓP THÔNG MINH (CỘNG DỒN NGÀY)
     // =========================================================
     private void handlePayInstallment(Account loanAcc) {
         if (checkingAccount == null) return;
@@ -147,7 +146,7 @@ public class LoanActivity extends AppCompatActivity {
     }
 
     private void processInstallment(Account loanAcc, double amount) {
-        // 1. Tính ngày hạn mới
+        // 1. Tính ngày hạn mới (Logic cũ giữ nguyên)
         Calendar calendar = Calendar.getInstance();
         Date baseDate = (loanAcc.getLastInterestDate() != null) ?
                 loanAcc.getLastInterestDate().toDate() :
@@ -166,16 +165,34 @@ public class LoanActivity extends AppCompatActivity {
         }
         Timestamp newDueDate = new Timestamp(calendar.getTime());
 
-        // 2. Tạo Transaction Log & Update Firebase
-        String transId = String.valueOf(System.currentTimeMillis());
-        Transaction transaction = new Transaction(transId, checkingAccount.getAccountNumber(), "LOAN_COLLECTION", amount,
-                "Trả góp vay " + loanAcc.getAccountNumber(), new Timestamp(new Date()), "loan_payment");
-        transaction.setSenderId(uid); transaction.setReceiverId("BANK");
+        // 2. Tạo Transaction Log & Update Firebase (ĐÃ SỬA)
+        // [FIX] Dùng DocumentReference để lấy ID chuẩn
+        DocumentReference transRef = db.collection("transactions").document();
+        String transId = transRef.getId();
+
+        String desc = "THU NO GOC LAI VAY - HD " + loanAcc.getAccountNumber();
+
+        Transaction transaction = new Transaction(
+                transId,
+                checkingAccount.getAccountNumber(),
+                "LOAN_SYSTEM",
+                amount,
+                desc,
+                new Timestamp(new Date()),
+                "loan_payment"
+        );
+
+        // [FIX] Bổ sung senderId/receiverId để hiện lịch sử
+        transaction.setSenderId(uid);
+        transaction.setReceiverId("BANK");
+        transaction.setReceiverName("NOVA BANK (Tín dụng)");
 
         db.runBatch(batch -> {
+            // Trừ tiền TK chính
             batch.update(db.collection("accounts").document(checkingAccount.getAccountNumber()),
                     "balance", checkingAccount.getBalance() - amount);
 
+            // Trừ dư nợ vay
             double newLoanBal = loanAcc.getBalance() - amount;
             if (newLoanBal < 0) newLoanBal = 0;
             batch.update(db.collection("accounts").document(loanAcc.getAccountNumber()), "balance", newLoanBal);
@@ -183,7 +200,8 @@ public class LoanActivity extends AppCompatActivity {
 
             if (newLoanBal == 0) batch.update(db.collection("accounts").document(loanAcc.getAccountNumber()), "status", "closed");
 
-            batch.set(db.collection("transactions").document(transId), transaction);
+            // Lưu giao dịch
+            batch.set(transRef, transaction);
 
         }).addOnSuccessListener(aVoid -> {
             String dateStr = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(calendar.getTime());
@@ -194,7 +212,7 @@ public class LoanActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // [MỚI] LOGIC 2: TẤT TOÁN TOÀN BỘ (ĐÓNG KHOẢN VAY)
+    // LOGIC 2: TẤT TOÁN TOÀN BỘ (ĐÓNG KHOẢN VAY)
     // =========================================================
     private void handleFullSettlement(Account loanAcc) {
         if (checkingAccount == null) return;
@@ -215,17 +233,35 @@ public class LoanActivity extends AppCompatActivity {
     }
 
     private void processFullSettlement(Account loanAcc, double amount) {
-        String transId = String.valueOf(System.currentTimeMillis());
-        Transaction transaction = new Transaction(transId, checkingAccount.getAccountNumber(), "LOAN_SETTLE", amount,
-                "Tất toán khoản vay " + loanAcc.getAccountNumber(), new Timestamp(new Date()), "loan_settle");
-        transaction.setSenderId(uid); transaction.setReceiverId("BANK");
+        // [FIX] Dùng DocumentReference lấy ID
+        DocumentReference transRef = db.collection("transactions").document();
+        String transId = transRef.getId();
+
+        String desc = "TAT TOAN HOP DONG VAY TIEU DUNG - HD " + loanAcc.getAccountNumber();
+
+        Transaction transaction = new Transaction(
+                transId,
+                checkingAccount.getAccountNumber(),
+                "LOAN_SYSTEM",
+                amount,
+                desc,
+                new Timestamp(new Date()),
+                "loan_settle"
+        );
+
+        // [FIX] Bổ sung senderId
+        transaction.setSenderId(uid);
+        transaction.setReceiverId("BANK");
+        transaction.setReceiverName("NOVA BANK (Tất toán)");
 
         db.runBatch(batch -> {
             batch.update(db.collection("accounts").document(checkingAccount.getAccountNumber()),
                     "balance", checkingAccount.getBalance() - amount);
             batch.update(db.collection("accounts").document(loanAcc.getAccountNumber()), "balance", 0);
             batch.update(db.collection("accounts").document(loanAcc.getAccountNumber()), "status", "closed");
-            batch.set(db.collection("transactions").document(transId), transaction);
+
+            // Lưu giao dịch
+            batch.set(transRef, transaction);
 
         }).addOnSuccessListener(aVoid -> {
             Toast.makeText(this, "Chúc mừng! Bạn đã sạch nợ.", Toast.LENGTH_LONG).show();

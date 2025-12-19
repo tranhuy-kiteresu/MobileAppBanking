@@ -166,7 +166,7 @@
                 android:paddingBottom="40dp">
 
                 <TextView
-                    android:text="Tiện ích thanh toán"
+                    android:text="Dịch vụ ngân hàng"
                     android:textStyle="bold"
                     android:textSize="16sp"
                     android:textColor="#165E8D"
@@ -242,7 +242,7 @@
                         </androidx.cardview.widget.CardView>
 
                         <TextView
-                            android:text="Thanh toán"
+                            android:text="Tiện ích"
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:textColor="#165E8D"

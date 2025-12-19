@@ -208,8 +208,8 @@ public class SavingsActivity extends AppCompatActivity {
     private void processSavingPayout(Account savingAcc, double amount) {
         String transId = String.valueOf(System.currentTimeMillis());
         Timestamp now = new Timestamp(new Date());
-        Transaction transaction = new Transaction(transId, "SYSTEM_SAVING", checkingAccount.getAccountNumber(), amount,
-                "Tất toán tiết kiệm " + savingAcc.getAccountNumber(), now, "saving_payout");
+        Transaction transaction = new Transaction(transId, "NOVA BANK (SAVING)", checkingAccount.getAccountNumber(), amount,
+                "Tất toán tiết kiệm sổ " + savingAcc.getAccountNumber(), now, "saving_payout");
         transaction.setSenderId("BANK"); transaction.setReceiverId(uid);
 
         db.runBatch(batch -> {

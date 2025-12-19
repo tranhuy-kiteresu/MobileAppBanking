@@ -155,7 +155,9 @@ public class CustomerMainActivity extends AppCompatActivity {
             });
         }
         // Kiểm tra null để tránh crash nếu layout XML chưa cập nhật kịp
-        if (btnUtilities != null) btnUtilities.setOnClickListener(v -> startActivity(new Intent(this, ServicePaymentActivity.class)));
+        if (btnUtilities != null) {
+            btnUtilities.setOnClickListener(v -> showUtilitiesMenu());
+        }
         if (btnSavings != null) btnSavings.setOnClickListener(v -> startActivity(new Intent(this, SavingsActivity.class)));
         if (btnLoan != null) btnLoan.setOnClickListener(v -> startActivity(new Intent(this, LoanActivity.class)));
         if (btnDeposit != null) btnDeposit.setOnClickListener(v -> startActivity(new Intent(this, DepositActivity.class)));
@@ -333,5 +335,28 @@ public class CustomerMainActivity extends AppCompatActivity {
         if (qrBitmap != null) ivQr.setImageBitmap(qrBitmap);
         btnClose.setOnClickListener(v -> dialog.dismiss());
         dialog.show();
+    }
+
+    // [MỚI] Hàm hiển thị Menu Tiện ích
+    private void showUtilitiesMenu() {
+        // Danh sách các tùy chọn
+        String[] options = {"Thanh toán hóa đơn (Điện/Nước/Internet)", "Nạp tiền điện thoại"};
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Chọn dịch vụ tiện ích");
+        builder.setItems(options, (dialog, which) -> {
+            if (which == 0) {
+                // 1. Thanh toán hóa đơn (Code cũ)
+                startActivity(new Intent(CustomerMainActivity.this, ServicePaymentActivity.class));
+            } else if (which == 1) {
+                // 2. Nạp tiền điện thoại (Sẽ làm ở bước tiếp theo)
+                // Hiện tại cứ Toast thông báo trước, hoặc tạo sẵn Intent rỗng
+                startActivity(new Intent(CustomerMainActivity.this, TopUpPhoneActivity.class));
+                // Gợi ý: Bạn có thể tạo file TopUpPhoneActivity.java ngay bây giờ để tránh lỗi đỏ
+                // Intent intent = new Intent(CustomerMainActivity.this, TopUpPhoneActivity.class);
+                // startActivity(intent);
+            }
+        });
+        builder.show();
     }
 }

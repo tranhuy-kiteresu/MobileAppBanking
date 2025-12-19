@@ -281,6 +281,11 @@ public class ServicePaymentActivity extends AppCompatActivity {
             // D. Cập nhật trạng thái hóa đơn -> PAID
             transaction.update(billRef, "status", "paid");
 
+            // [SỬA ĐỔI] Nội dung thanh toán hóa đơn
+            String serviceName = billSnapshot.getServiceType().toUpperCase(); // VD: DIEN LUC (EVN)
+            String billCode = billSnapshot.getBillCode();
+            String desc = "THANH TOAN " + serviceName + " - MA KH " + billCode;
+
             // E. Tạo lịch sử giao dịch
             DocumentReference transRef = db.collection("transactions").document(transId);
             Map<String, Object> transData = new HashMap<>();
@@ -288,13 +293,13 @@ public class ServicePaymentActivity extends AppCompatActivity {
             transData.put("senderId", uid);
             transData.put("receiverId", "PROVIDER_" + billSnapshot.getProvider());
             transData.put("sourceAccount", checkingAccount.getAccountNumber());
-            transData.put("receiverAccount", billSnapshot.getProvider()); // Tên nhà cung cấp
-            transData.put("receiverName", billSnapshot.getServiceType()); // Loại dịch vụ
+            transData.put("receiverAccount", "BILL_COLLECTION");
+            transData.put("receiverName", billSnapshot.getProvider()); // VD: EVN TP.HCM
             transData.put("amount", billSnapshot.getAmount());
-            transData.put("content", "Thanh toán hóa đơn: " + billSnapshot.getBillCode());
-            transData.put("bankName", "UTILITY_SERVICE");
+            transData.put("content", desc); // Nội dung chuyên nghiệp
+            transData.put("bankName", "UTILITY_PAYMENT");
             transData.put("timestamp", new Timestamp(new Date()));
-            transData.put("type", "payment_utility"); // Loại giao dịch mới
+            transData.put("type", "payment_utility");
 
             transaction.set(transRef, transData);
 

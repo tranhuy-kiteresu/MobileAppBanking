@@ -19,11 +19,11 @@ import com.bumptech.glide.Glide;
 import com.example.myapplication.R;
 import com.example.myapplication.model.Account;
 import com.example.myapplication.model.User;
+import com.example.myapplication.utils.AdminLogHelper; // [MỚI] Import
 import com.example.myapplication.utils.MoneyUtils;
 import com.example.myapplication.utils.PhoneUtils;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentReference;
-import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.WriteBatch;
 
@@ -32,9 +32,7 @@ import java.util.Map;
 
 public class OfficerCustomerDetailActivity extends AppCompatActivity {
 
-    // View Components
     private TextView tvUid, tvEmail, tvAccountNumber, tvBalance;
-    // Khai báo đúng các trường trong XML
     private EditText etName, etPhone, etIdentityNumber, etDateOfBirth;
     private EditText etPermanentAddress, etCurrentAddress, etJobTitle, etMonthlyIncome;
     private Spinner spinnerGender;
@@ -45,7 +43,7 @@ public class OfficerCustomerDetailActivity extends AppCompatActivity {
 
     private FirebaseFirestore db;
     private String customerUid;
-    private User oldUser; // Lưu lại để so sánh log
+    private User oldUser;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,7 +80,6 @@ public class OfficerCustomerDetailActivity extends AppCompatActivity {
         etName = findViewById(R.id.etFullName);
         etPhone = findViewById(R.id.etPhone);
 
-        // Map đúng ID trong layout mới
         etIdentityNumber = findViewById(R.id.etIdentityNumber);
         etDateOfBirth = findViewById(R.id.etDateOfBirth);
         etPermanentAddress = findViewById(R.id.etPermanentAddress);
@@ -114,12 +111,11 @@ public class OfficerCustomerDetailActivity extends AppCompatActivity {
                     User user = documentSnapshot.toObject(User.class);
 
                     if (user != null) {
-                        this.oldUser = user; // Lưu thông tin gốc
+                        this.oldUser = user;
 
                         tvUid.setText("UID: " + user.getUid());
                         tvEmail.setText("Email: " + user.getEmail());
 
-                        // Đổ dữ liệu vào ô nhập (Sử dụng Getter đúng của User.java)
                         etName.setText(user.getFullName());
                         etPhone.setText(PhoneUtils.formatToDisplay(user.getPhoneNumber()));
 
@@ -131,18 +127,14 @@ public class OfficerCustomerDetailActivity extends AppCompatActivity {
 
                         if(user.getJobTitle() != null) etJobTitle.setText(user.getJobTitle());
 
-                        // Xử lý thu nhập (double -> String)
-                        // Hiển thị dạng số nguyên cho đẹp (VD: 10000000)
                         etMonthlyIncome.setText(String.format("%.0f", user.getMonthlyIncome()));
 
-                        // Spinner Gender
                         if (user.getGender() != null) {
                             if (user.getGender().equalsIgnoreCase("Nam")) spinnerGender.setSelection(0);
                             else if (user.getGender().equalsIgnoreCase("Nữ")) spinnerGender.setSelection(1);
                             else spinnerGender.setSelection(2);
                         }
 
-                        // Load ảnh
                         if (user.getIdCardUrl() != null) Glide.with(this).load(user.getIdCardUrl()).into(imgIdCard);
                         if (user.getFaceUrl() != null) Glide.with(this).load(user.getFaceUrl()).into(imgFace);
                     }
@@ -198,7 +190,6 @@ public class OfficerCustomerDetailActivity extends AppCompatActivity {
         btnSave.setEnabled(false);
         progressBar.setVisibility(View.VISIBLE);
 
-        // 1. Lấy dữ liệu MỚI từ Form
         String newName = etName.getText().toString().trim();
         String newPhone = PhoneUtils.formatToDatabase(etPhone.getText().toString().trim());
         String newIdentity = etIdentityNumber.getText().toString().trim();
@@ -212,24 +203,18 @@ public class OfficerCustomerDetailActivity extends AppCompatActivity {
         try {
             newIncome = Double.parseDouble(etMonthlyIncome.getText().toString().trim());
         } catch (NumberFormatException e) {
-            newIncome = 0; // Mặc định nếu nhập sai
+            newIncome = 0;
         }
 
-        String officerId = FirebaseAuth.getInstance().getCurrentUser() != null
-                ? FirebaseAuth.getInstance().getCurrentUser().getUid() : "unknown";
-
-        // 2. Tạo Log chi tiết (So sánh field theo User.java)
         StringBuilder details = new StringBuilder();
         details.append("Lý do: ").append(reason).append("\n");
 
         if (!newName.equals(oldUser.getFullName())) details.append("Tên: ").append(oldUser.getFullName()).append(" -> ").append(newName).append("\n");
         if (!newIdentity.equals(oldUser.getIdentityNumber())) details.append("CCCD: ").append(oldUser.getIdentityNumber()).append(" -> ").append(newIdentity).append("\n");
         if (!newPhone.equals(oldUser.getPhoneNumber())) details.append("SĐT: ").append(oldUser.getPhoneNumber()).append(" -> ").append(newPhone).append("\n");
-        // ... (Có thể so sánh thêm các trường khác)
 
         WriteBatch batch = db.batch();
 
-        // 3. Update User (Dùng đúng tên field trong Firestore)
         DocumentReference userRef = db.collection("users").document(customerUid);
         batch.update(userRef,
                 "fullName", newName,
@@ -243,19 +228,20 @@ public class OfficerCustomerDetailActivity extends AppCompatActivity {
                 "gender", newGender
         );
 
-        // 4. Ghi Log
-        DocumentReference logRef = db.collection("admin_logs").document();
-        Map<String, Object> logData = new HashMap<>();
-        logData.put("action", "OFFICER_UPDATE_FULL_PROFILE");
-        logData.put("officerId", officerId);
-        logData.put("targetUserId", customerUid);
-        logData.put("timestamp", FieldValue.serverTimestamp());
-        logData.put("reason", reason);
-        logData.put("details", details.toString());
-
-        batch.set(logRef, logData);
+        // [SỬA ĐỔI] Thay vì ghi Map thủ công, ta gọi Helper trong callback thành công
+        // Vì Helper tự ghi vào bảng admin_logs, không cần nhét vào batch này cũng được
+        // Tuy nhiên, logic cũ của bạn là dùng batch để đảm bảo User update thì Log mới ghi.
+        // Để an toàn và đồng bộ, tôi sẽ tách Log ra sau khi batch thành công.
 
         batch.commit().addOnSuccessListener(aVoid -> {
+            // [MỚI] GHI LOG QUA HELPER
+            AdminLogHelper.saveLog(
+                    "OFFICER_UPDATE_FULL_PROFILE",
+                    customerUid,
+                    reason,
+                    details.toString()
+            );
+
             progressBar.setVisibility(View.GONE);
             Toast.makeText(this, "Đã lưu toàn bộ thông tin!", Toast.LENGTH_SHORT).show();
             finish();

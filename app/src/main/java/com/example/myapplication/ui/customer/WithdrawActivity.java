@@ -388,6 +388,7 @@ public class WithdrawActivity extends AppCompatActivity {
             transaction.update(atmRef, "currentBalance", newAtmBalance);
 
             // 3. LƯU LỊCH SỬ
+            String desc = "RUT TIEN MAT TAI " + atm.getName().toUpperCase();
             DocumentReference newTransRef = db.collection("transactions").document();
             Map<String, Object> transData = new HashMap<>();
             transData.put("senderId", myUid);
@@ -396,7 +397,7 @@ public class WithdrawActivity extends AppCompatActivity {
             transData.put("receiverAccount", atmId);
             transData.put("receiverName", atm.getName());
             transData.put("amount", totalDeduction);
-            transData.put("content", "Rút tiền ATM: " + String.format("%,.0f", amount));
+            transData.put("content", desc);
             transData.put("bankName", "NOVA BANK ATM");
             transData.put("timestamp", new Timestamp(new Date()));
             transData.put("type", "withdraw");
