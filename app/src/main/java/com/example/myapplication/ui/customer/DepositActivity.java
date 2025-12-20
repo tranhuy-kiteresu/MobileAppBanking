@@ -199,16 +199,20 @@ public class DepositActivity extends AppCompatActivity {
 
             double newBalance = account.getBalance() + amount;
             transaction.update(accountRef, "balance", newBalance);
+            String desc = "NAP TIEN TAI KHOAN - KENH " + selectedMethod + " - GD " + System.currentTimeMillis();
 
             DocumentReference newTransRef = db.collection("transactions").document();
+            String transId = newTransRef.getId();
             Map<String, Object> transData = new HashMap<>();
+
+            transData.put("transactionId", transId);
             transData.put("senderId", "GATEWAY_" + selectedMethod); // Lưu rõ nguồn nạp
             transData.put("receiverId", myUid);
             transData.put("sourceAccount", selectedMethod);
             transData.put("receiverAccount", myAccountNumber);
-            transData.put("receiverName", "Bạn");
+            transData.put("receiverName", "TK CHINH (" + myAccountNumber + ")");
             transData.put("amount", amount);
-            transData.put("content", "Nạp tiền online qua " + selectedMethod);
+            transData.put("content", desc);
             transData.put("bankName", selectedMethod + " Gateway");
             transData.put("timestamp", new Timestamp(new Date()));
             transData.put("type", "deposit");

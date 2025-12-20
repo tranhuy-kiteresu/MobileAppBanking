@@ -178,7 +178,7 @@ public class TransferActivity extends AppCompatActivity implements PinConfirmDia
     }
 
     private void setupBankSpinner() {
-        String[] banks = {"NOVA BANK (Nội bộ)", "Vietcombank", "Techcombank", "MB Bank", "ACB", "BIDV"};
+        String[] banks = {"NOVA BANK", "Vietcombank", "Techcombank", "MB Bank", "ACB", "BIDV"};
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, banks);
         spnBank.setAdapter(adapter);
 

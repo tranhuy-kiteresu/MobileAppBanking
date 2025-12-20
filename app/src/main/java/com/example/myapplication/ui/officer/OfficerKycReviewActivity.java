@@ -17,6 +17,7 @@ import com.bumptech.glide.Glide;
 import com.example.myapplication.R;
 import com.example.myapplication.model.Account;
 import com.example.myapplication.model.User;
+import com.example.myapplication.utils.AdminLogHelper; // [MỚI] Import
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.FirebaseFirestore;
 
@@ -25,7 +26,6 @@ import java.util.Random;
 public class OfficerKycReviewActivity extends AppCompatActivity {
 
     private ImageView imgIdCard, imgFace;
-    // [MỚI] Thêm khai báo các TextView mới
     private TextView tvName, tvEmail, tvPhone, tvStatus, tvIdentity, tvDob, tvGender;
     private Button btnApprove, btnReject;
     private LinearLayout layoutActions;
@@ -66,7 +66,6 @@ public class OfficerKycReviewActivity extends AppCompatActivity {
         tvPhone = findViewById(R.id.tvReviewPhone);
         tvStatus = findViewById(R.id.tvReviewStatus);
 
-        // [MỚI] Ánh xạ TextView
         tvIdentity = findViewById(R.id.tvReviewIdentity);
         tvDob = findViewById(R.id.tvReviewDob);
         tvGender = findViewById(R.id.tvReviewGender);
@@ -101,7 +100,6 @@ public class OfficerKycReviewActivity extends AppCompatActivity {
         tvEmail.setText("Email: " + currentUser.getEmail());
         tvPhone.setText("SĐT: " + currentUser.getPhoneNumber());
 
-        // [MỚI] Hiển thị thông tin CCCD, Ngày sinh, Giới tính
         String idInfo = currentUser.getIdentityNumber();
         String dobInfo = currentUser.getDateOfBirth();
         String genderInfo = currentUser.getGender();
@@ -123,10 +121,6 @@ public class OfficerKycReviewActivity extends AppCompatActivity {
             Glide.with(this).load(currentUser.getFaceUrl()).into(imgFace);
         }
     }
-
-    // ... (Các hàm showConfirmDialog, approveAccount, rejectAccount giữ nguyên không cần sửa) ...
-    // Vì khi khách hàng nhập liệu ở KycActivity, dữ liệu đã được lưu vào Firestore rồi.
-    // Hàm approveAccount chỉ cần đổi trạng thái thành "verified" là xong.
 
     private void showConfirmDialog(boolean isApprove) {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -168,6 +162,14 @@ public class OfficerKycReviewActivity extends AppCompatActivity {
                 );
             }
         }).addOnSuccessListener(aVoid -> {
+            // [MỚI] GHI LOG DUYỆT KYC
+            AdminLogHelper.saveLog(
+                    "KYC_APPROVE",
+                    uid,
+                    "Xác thực danh tính thành công",
+                    "Đã mở tài khoản thanh toán: " + accountNumber
+            );
+
             Toast.makeText(this, "Đã duyệt và mở tài khoản thành công!", Toast.LENGTH_LONG).show();
             finish();
         }).addOnFailureListener(e -> Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show());
@@ -188,6 +190,14 @@ public class OfficerKycReviewActivity extends AppCompatActivity {
                 );
             }
         }).addOnSuccessListener(aVoid -> {
+            // [MỚI] GHI LOG TỪ CHỐI KYC
+            AdminLogHelper.saveLog(
+                    "KYC_REJECT",
+                    uid,
+                    "Từ chối eKYC",
+                    "Lý do: " + reason
+            );
+
             Toast.makeText(this, "Đã từ chối hồ sơ.", Toast.LENGTH_SHORT).show();
             finish();
         }).addOnFailureListener(e -> Toast.makeText(this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show());
