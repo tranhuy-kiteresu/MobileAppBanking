@@ -74,7 +74,7 @@ public class TransferActivity extends AppCompatActivity implements PinConfirmDia
 
     // --- Cấu hình Logic ---
     private CountDownTimer otpTimer;
-    private static final double HIGH_VALUE_THRESHOLD = 2000000;
+    private static final double HIGH_VALUE_THRESHOLD = 10000000;
 
     // Launcher
     private final ActivityResultLauncher<Intent> scanQrLauncher = registerForActivityResult(
