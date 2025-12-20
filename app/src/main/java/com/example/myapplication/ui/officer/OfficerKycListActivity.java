@@ -22,7 +22,7 @@ import com.example.myapplication.R;
 import com.example.myapplication.model.Request;
 import com.example.myapplication.model.User;
 import com.example.myapplication.utils.MoneyUtils;
-import com.example.myapplication.utils.PhoneUtils; // [MỚI] Import Utils
+import com.example.myapplication.utils.PhoneUtils;
 import com.google.android.material.tabs.TabLayout;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
@@ -49,6 +49,9 @@ public class OfficerKycListActivity extends AppCompatActivity {
     private String currentStatus = "pending";
     private String currentType = "ALL";
 
+    // [FIX QUAN TRỌNG] Biến cờ để chặn Spinner tự load lần đầu
+    private boolean isSpinnerInitial = true;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -62,8 +65,8 @@ public class OfficerKycListActivity extends AppCompatActivity {
         progressBar = findViewById(R.id.progressBar);
         tvEmpty = findViewById(R.id.tvEmpty);
 
-        setupSpinner();
         setupRecyclerView();
+        setupSpinner();
         setupTabLayout();
     }
 
@@ -76,6 +79,14 @@ public class OfficerKycListActivity extends AppCompatActivity {
         spinnerFilter.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                // [FIX LỖI TRÙNG LẶP]
+                // Lần đầu tiên chạy, ta bỏ qua không gọi loadData() ở đây
+                // Vì onResume() phía dưới đã gọi rồi.
+                if (isSpinnerInitial) {
+                    isSpinnerInitial = false;
+                    return;
+                }
+
                 switch (position) {
                     case 0: currentType = "ALL"; break;
                     case 1: currentType = "KYC"; break;
@@ -114,11 +125,15 @@ public class OfficerKycListActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Đây là nơi duy nhất tải dữ liệu khi màn hình vừa hiện lên
+        // Đảm bảo khi bạn duyệt xong (Back từ màn hình chi tiết về), danh sách sẽ tự reload
         loadData();
     }
 
     private void loadData() {
         progressBar.setVisibility(View.VISIBLE);
+
+        // [FIX AN TOÀN] Clear list ngay lập tức để tránh append đuôi
         mixedList.clear();
         adapter.notifyDataSetChanged();
         tvEmpty.setVisibility(View.GONE);
@@ -136,15 +151,28 @@ public class OfficerKycListActivity extends AppCompatActivity {
                         for (QueryDocumentSnapshot doc : userSnapshots) {
                             User u = doc.toObject(User.class);
                             if (u.getUid() == null) u.setUid(doc.getId());
-                            mixedList.add(u);
+
+                            // [FIX CỰC ĐOAN] Kiểm tra thủ công xem trong list đã có User này chưa
+                            // (Phòng trường hợp mạng lag khiến 2 luồng chạy đè lên nhau)
+                            boolean exists = false;
+                            for (Object obj : mixedList) {
+                                if (obj instanceof User && ((User)obj).getUid().equals(u.getUid())) {
+                                    exists = true; break;
+                                }
+                            }
+                            if (!exists) mixedList.add(u);
                         }
+
                         if (currentType.equals("ALL")) {
                             loadRequestsFromDB();
                         } else {
                             finishLoading();
                         }
                     })
-                    .addOnFailureListener(e -> finishLoading());
+                    .addOnFailureListener(e -> {
+                        if (currentType.equals("ALL")) loadRequestsFromDB();
+                        else finishLoading();
+                    });
         } else {
             loadRequestsFromDB();
         }
@@ -164,11 +192,24 @@ public class OfficerKycListActivity extends AppCompatActivity {
         query.get().addOnSuccessListener(reqSnapshots -> {
             for (QueryDocumentSnapshot doc : reqSnapshots) {
                 Request req = doc.toObject(Request.class);
+
+                // [GIỮ LẠI LOGIC LỌC]
+                String type = req.getType();
+                if (type == null) type = "";
+                type = type.toUpperCase();
+
+                Map<String, Object> data = req.getData();
+                boolean isKycData = data != null && (data.containsKey("idCardUrl") || data.containsKey("faceUrl"));
+
+                if (currentType.equals("ALL") && (type.contains("KYC") || isKycData)) {
+                    continue;
+                }
+
                 mixedList.add(req);
             }
             finishLoading();
         }).addOnFailureListener(e -> {
-            Toast.makeText(this, "Có thể cần tạo Index trên Firebase!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Lỗi tải Request: " + e.getMessage(), Toast.LENGTH_SHORT).show();
             finishLoading();
         });
     }
@@ -183,7 +224,7 @@ public class OfficerKycListActivity extends AppCompatActivity {
         adapter.notifyDataSetChanged();
     }
 
-    // --- ADAPTER ---
+    // --- ADAPTER (Giữ nguyên không đổi) ---
     class MixedRequestAdapter extends RecyclerView.Adapter<MixedRequestAdapter.ViewHolder> {
         List<Object> list;
         public MixedRequestAdapter(List<Object> list) { this.list = list; }
@@ -199,13 +240,9 @@ public class OfficerKycListActivity extends AppCompatActivity {
             Object item = list.get(position);
 
             if (item instanceof User) {
-                // --- TRƯỜNG HỢP 1: USER (KYC) ---
                 User user = (User) item;
-
-                // [HIỂN THỊ] Tên + SĐT (09xx)
                 String phone = PhoneUtils.formatToDisplay(user.getPhoneNumber());
                 holder.tvName.setText(user.getFullName() + "\n" + phone);
-
                 holder.tvDesc.setText("Mở tài khoản (KYC)");
                 holder.imgIcon.setImageResource(android.R.drawable.ic_menu_camera);
                 holder.imgIcon.setColorFilter(getColor(android.R.color.holo_green_dark));
@@ -223,16 +260,13 @@ public class OfficerKycListActivity extends AppCompatActivity {
                 });
 
             } else if (item instanceof Request) {
-                // --- TRƯỜNG HỢP 2: REQUEST (VAY/SỬA) ---
                 Request req = (Request) item;
-
-                // [HIỂN THỊ] Tên + SĐT lấy từ Request
                 String name = req.getUserName() != null ? req.getUserName() : "Khách hàng";
                 String phone = PhoneUtils.formatToDisplay(req.getUserPhone());
                 holder.tvName.setText(name + "\n" + phone);
 
                 if ("LOAN_CREATE".equals(req.getType())) {
-                    Map<String, Object> data = req.getData(); // Dùng getData()
+                    Map<String, Object> data = req.getData();
                     if (data != null && data.containsKey("amount")) {
                         double amount = Double.parseDouble(String.valueOf(data.get("amount")));
                         holder.tvDesc.setText("Vay: " + MoneyUtils.formatVND(amount));
@@ -246,6 +280,8 @@ public class OfficerKycListActivity extends AppCompatActivity {
                     holder.tvDesc.setText("Sửa hồ sơ");
                     holder.imgIcon.setImageResource(android.R.drawable.ic_menu_myplaces);
                     holder.imgIcon.setColorFilter(getColor(android.R.color.holo_orange_dark));
+                } else {
+                    holder.tvDesc.setText(req.getType());
                 }
 
                 if (req.getCreatedAt() != null) {
@@ -270,7 +306,7 @@ public class OfficerKycListActivity extends AppCompatActivity {
                 super(itemView);
                 tvName = itemView.findViewById(R.id.tvRequesterName);
                 tvTime = itemView.findViewById(R.id.tvRequesterTime);
-                tvDesc = itemView.findViewById(R.id.tvStatus); // Bạn dùng view này để hiện mô tả
+                tvDesc = itemView.findViewById(R.id.tvStatus);
                 imgIcon = itemView.findViewById(R.id.imgStatusIcon);
             }
         }
