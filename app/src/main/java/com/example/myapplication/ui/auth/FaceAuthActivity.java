@@ -159,7 +159,7 @@ public class FaceAuthActivity extends AppCompatActivity {
                             // Quay lại Main Thread để cập nhật UI
                             runOnUiThread(() -> {
                                 progressBar.setVisibility(View.GONE);
-                                if (distance < 0.5f) { // Ngưỡng chấp nhận
+                                if (distance < 0.7f) { // Ngưỡng chấp nhận
                                     Toast.makeText(FaceAuthActivity.this, "Xác thực thành công!", Toast.LENGTH_SHORT).show();
                                     setResult(RESULT_OK);
                                     finish();
